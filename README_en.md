@@ -78,16 +78,29 @@ cp .env.example .env
 
 ### 2. Configure a model provider
 
-**MiniMax**. Set the API key in your system environment as `MINIMAX_API_KEY` or use the existing `api_key_minimax` variable. Enable MiniMax for text and image generation in `.env`.
+All model configuration is read from the `.env` file in the project root. All model calls use the OpenAI SDK. Configure the main model with `LLM_BASE_URL`, `LLM_MODEL_NAME`, and `LLM_API_KEY`. Text chat, intent classification, knowledge-base answers, and PPT and Word content generation use this configuration.
+
+Image generation, image understanding, and video generation can override the main model per capability. Each field resolves from the dedicated capability setting to the main model setting, so partial overrides are supported. For example, setting only `IMG_GEN_MODEL_NAME` reuses the main model's `base_url` and `api_key` for image generation.
 
 ```dotenv
-LLM_PROVIDER=minimax
-IMAGE_PROVIDER=minimax
+LLM_BASE_URL=https://api.openai.com/v1
+LLM_MODEL_NAME=your-model-name
+LLM_API_KEY=
+
+IMG_GEN_BASE_URL=
+IMG_GEN_MODEL_NAME=
+IMG_GEN_API_KEY=
+
+IMG_DESCRIBE_BASE_URL=
+IMG_DESCRIBE_MODEL_NAME=
+IMG_DESCRIBE_API_KEY=
+
+VIDEO_GEN_BASE_URL=
+VIDEO_GEN_MODEL_NAME=
+VIDEO_GEN_API_KEY=
 ```
 
-The defaults are `MiniMax-M3.1-Flash` for text and `MiniMax-H3-Image` for images. Set `MINIMAX_MODEL` or `MINIMAX_IMAGE_MODEL` to override them.
-
-**OpenAI-compatible endpoints**. Set `LLM_BASE_URL`, `LLM_API_KEY`, and `MODEL_NAME` in `.env` for text conversations through the OpenAI SDK. Zhipu image generation, image understanding, and video generation use separate keys and model settings. [.env.example](.env.example)
+Replace `base_url`, `model_name`, and `api_key` to connect any provider that exposes an OpenAI-compatible endpoint. See [.env.example](.env.example) for the complete configuration.
 
 ### 3. Start the app
 
@@ -110,7 +123,9 @@ Open [http://127.0.0.1:10032](http://127.0.0.1:10032) in your browser.
 | Local knowledge base | Add documents to `konwledge-base/`. The repo includes sample documents on healthy living, hypertension, and diabetes. On first use the app downloads a Chinese embedding model and builds a FAISS index. Install `pypdf` in the same Python environment to index PDFs. |
 | Medical knowledge graph | Start Neo4j, set the connection URL, database name, and username in `config/config-web.yaml`, and set `NEO4J_PASSWORD` in `.env`. Run `python kg/import_medical_graph.py` in the app's Python environment to import sample data on hypertension and diabetes. |
 | Web search and deep research | Set `YOUCOM_API_KEY` in `.env`. |
-| Zhipu image understanding and video generation | Set `IMAGE_DESCRIBE_API` and `VIDEO_GENERATE_API` for the features you use. Set `IMAGE_GENERATE_API` and `IMAGE_GENERATE_MODEL` to use Zhipu for image generation. |
+| Image generation | Set `IMG_GEN_MODEL_NAME`, and override `IMG_GEN_BASE_URL` or `IMG_GEN_API_KEY` when needed. |
+| Image understanding | Set `IMG_DESCRIBE_MODEL_NAME`, and override `IMG_DESCRIBE_BASE_URL` or `IMG_DESCRIBE_API_KEY` when needed. |
+| Video generation | Set `VIDEO_GEN_MODEL_NAME`, and override `VIDEO_GEN_BASE_URL` or `VIDEO_GEN_API_KEY` when needed. |
 
 ## Architecture
 

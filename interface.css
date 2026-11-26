@@ -629,6 +629,18 @@ body:has(#cd-app) {
     border-color: var(--cd-accent);
 }
 
+#cd-message-input:has(.stop-button),
+#cd-message-input:has(.stop-button):focus-within {
+    --block-border-width: 0px;
+    --block-shadow: none;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+#cd-app [data-testid="status-tracker"] {
+    display: none;
+}
+
 #cd-message-input textarea {
     flex: 1 1 0;
     min-width: 0;
@@ -639,7 +651,7 @@ body:has(#cd-app) {
     font: 15px / 1.7 var(--cd-font);
 }
 
-#cd-message-input :is(.upload-button, .submit-button) {
+#cd-message-input :is(.upload-button, .submit-button, .stop-button) {
     width: 38px;
     height: 38px;
     margin: 0;
@@ -658,6 +670,7 @@ body:has(#cd-app) {
 }
 
 #cd-message-input .submit-button,
+#cd-message-input .stop-button,
 #cd-audio-send {
     border: 0;
     background: var(--cd-accent);
@@ -665,11 +678,12 @@ body:has(#cd-app) {
 }
 
 #cd-message-input .submit-button:hover,
+#cd-message-input .stop-button:hover,
 #cd-audio-send:hover {
     background: color-mix(in srgb, var(--cd-accent) 86%, var(--cd-ink));
 }
 
-#cd-message-input .submit-button svg {
+#cd-message-input :is(.submit-button, .stop-button) svg {
     width: 19px;
     height: 19px;
 }
@@ -780,7 +794,7 @@ body:has(#cd-app) {
 
     #cd-composer { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
     #cd-message-input textarea { font-size: 16px; }
-    #cd-message-input :is(.upload-button, .submit-button) { width: 44px; height: 44px; }
+    #cd-message-input :is(.upload-button, .submit-button, .stop-button) { width: 44px; height: 44px; }
 
     #cd-app .cd-mode,
     #cd-app #cd-new,

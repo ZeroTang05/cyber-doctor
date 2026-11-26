@@ -78,16 +78,29 @@ cp .env.example .env
 
 ### 2. 配置模型
 
-**MiniMax**。将 API 密钥设置到系统环境变量 `MINIMAX_API_KEY`，或使用已有的 `api_key_minimax`。在 `.env` 中设置以下两项以启用 MiniMax 文本与图片生成。
+所有模型配置都从项目根目录的 `.env` 文件读取。所有模型都通过 OpenAI SDK 调用。主模型只需要配置 `LLM_BASE_URL`、`LLM_MODEL_NAME` 和 `LLM_API_KEY`，文本对话、意图分类、知识库问答、PPT 和 Word 内容生成都会使用这组配置。
+
+图片生成、图片理解和视频生成可以按能力覆盖主模型配置。每项能力都按专用配置到主模型配置的顺序解析，每个字段可以单独回退。例如只填写 `IMG_GEN_MODEL_NAME` 时，生图会复用主模型的 `base_url` 和 `api_key`。
 
 ```dotenv
-LLM_PROVIDER=minimax
-IMAGE_PROVIDER=minimax
+LLM_BASE_URL=https://api.openai.com/v1
+LLM_MODEL_NAME=your-model-name
+LLM_API_KEY=
+
+IMG_GEN_BASE_URL=
+IMG_GEN_MODEL_NAME=
+IMG_GEN_API_KEY=
+
+IMG_DESCRIBE_BASE_URL=
+IMG_DESCRIBE_MODEL_NAME=
+IMG_DESCRIBE_API_KEY=
+
+VIDEO_GEN_BASE_URL=
+VIDEO_GEN_MODEL_NAME=
+VIDEO_GEN_API_KEY=
 ```
 
-默认文本模型是 `MiniMax-M3.1-Flash`，默认生图模型是 `MiniMax-H3-Image`。可通过 `MINIMAX_MODEL` 和 `MINIMAX_IMAGE_MODEL` 修改。
-
-**OpenAI 兼容接口**。在 `.env` 中填写 `LLM_BASE_URL`、`LLM_API_KEY` 和 `MODEL_NAME`。文本对话通过 OpenAI SDK 调用。智谱图片生成、图片理解和视频生成分别使用各自的密钥与模型配置。 [.env.example](.env.example)
+只需要替换 `base_url`、`model_name` 和 `api_key`，即可接入支持 OpenAI 兼容接口的模型服务。完整配置见 [.env.example](.env.example)。
 
 ### 3. 启动应用
 
@@ -110,7 +123,9 @@ IMAGE_PROVIDER=minimax
 | 本地知识库 | 将资料放入 `konwledge-base/`。仓库附带健康生活、高血压和糖尿病科普资料。首次使用会下载中文向量模型并建立 FAISS 索引。知识库读取 PDF 时需在同一 Python 环境安装 `pypdf`。 |
 | 医学知识图谱 | 启动 Neo4j，在 `config/config-web.yaml` 中填写连接地址、数据库和用户名，并在 `.env` 设置 `NEO4J_PASSWORD`。用启动应用的同一个 Python 环境运行 `python kg/import_medical_graph.py`，即可导入高血压和糖尿病科普示例。 |
 | 联网搜索与深度研究 | 在 `.env` 中填入 `YOUCOM_API_KEY`。 |
-| 智谱图片理解与视频生成 | 分别设置 `IMAGE_DESCRIBE_API` 和 `VIDEO_GENERATE_API`，并按需修改对应的模型名称。若使用智谱生图，设置 `IMAGE_GENERATE_API` 和 `IMAGE_GENERATE_MODEL`。 |
+| 图片生成 | 配置 `IMG_GEN_MODEL_NAME`，必要时再覆盖 `IMG_GEN_BASE_URL` 和 `IMG_GEN_API_KEY`。 |
+| 图片理解 | 配置 `IMG_DESCRIBE_MODEL_NAME`，必要时再覆盖 `IMG_DESCRIBE_BASE_URL` 和 `IMG_DESCRIBE_API_KEY`。 |
+| 视频生成 | 配置 `VIDEO_GEN_MODEL_NAME`，必要时再覆盖 `VIDEO_GEN_BASE_URL` 和 `VIDEO_GEN_API_KEY`。 |
 
 ## 系统架构
 

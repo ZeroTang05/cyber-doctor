@@ -44,6 +44,22 @@ __output_format_docx = json.dumps({
 # 定义一个 prompt 用于生成 docx 内容
 _GENERATE_DOCX_PROMPT_ = f'''请你根据用户要求生成docx的详细内容，不要省略。按这个JSON格式输出{__output_format_docx}，只能返回JSON，且JSON不要用```包裹，不要返回markdown格式'''
 
+def _normalize_json_result(result: str) -> str:
+    """清理模型包裹的 Markdown，并校验结构化 JSON。"""
+    if not isinstance(result, str) or not result.strip():
+        raise ValueError("Word 内容模型没有返回可用正文")
+    cleaned = re.sub(r"\x60{3}(?:json)?", "", result, flags=re.IGNORECASE).strip()
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start < 0 or end <= start:
+        raise ValueError("Word 内容模型没有返回完整 JSON")
+    try:
+        parsed = json.loads(cleaned[start : end + 1])
+    except json.JSONDecodeError as error:
+        raise ValueError("Word 内容模型返回的 JSON 无法解析") from error
+    return json.dumps(parsed, ensure_ascii=False)
+
+
 # 构造消息函数，历史记录被包括在内
 def __construct_messages_docx(question: str, history: List[List | None]) -> List[Dict[str, str]]:
     messages = [
@@ -61,29 +77,11 @@ def __construct_messages_docx(question: str, history: List[List | None]) -> List
 
 # 生成 docx 内容的函数
 def generate_docx_content(question: str,
-                         history: List[List | None] | None = None) -> str:
+                          history: List[List | None] | None = None) -> str:
     messages = __construct_messages_docx(question, history or [])
     print(messages)
-    result = Clientfactory().get_client().chat_using_messages(messages)
+    result = _normalize_json_result(
+        Clientfactory().get_client().chat_using_messages(messages)
+    )
     print(result)
-    print(type(result))
-
-    # 处理生成内容中的多余部分，比如“json”关键字或者反引号
-    result = re.sub(r'\bjson\b', '', result)
-    result = re.sub(r'`', '', result)
-
-    # 检查生成内容的结尾是否正确
-    index_of_last = result.rfind('"')
-    total_result = None
-    print(result)
-
-    if index_of_last != -1 and result[index_of_last + 1:] == '}]}]}':
-        # 如果格式正确，不做改变
-        total_result = result
-        print(total_result)
-        return total_result
-    else:
-        # 如果格式不正确，修复 JSON 的结尾
-        total_result = result[:index_of_last + 1] + '}]}]}'
-        print(total_result)
-        return total_result
+    return result

@@ -571,7 +571,7 @@ def chat_messages(turns, thoughts):
 
 
 def submit_text_chat(messages, chat_input):
-    """提交文字或附件，并逐次更新聊天记录。"""
+    """提交已保存的文字或附件，并逐次更新聊天记录。"""
     if chat_input is None or not ((chat_input["text"] or "").strip() or chat_input["files"]):
         # 空提交也返回输入框值，避免 Gradio 将组件写成 null。
         yield gr.skip(), {"text": "", "files": []}
@@ -579,6 +579,55 @@ def submit_text_chat(messages, chat_input):
     turns, thoughts = chat_turns(messages)
     for turns, composer in grodio_view(turns, chat_input, thoughts):
         yield chat_messages(turns, thoughts), composer
+
+
+def prepare_text_chat(chat_input):
+    """保存提交内容，并将输入框切换成可中断的生成状态。"""
+    empty_value = {"text": "", "files": []}
+    if chat_input is None:
+        return (
+            gr.MultimodalTextbox(
+                value=empty_value,
+                submit_btn=True,
+                stop_btn=False,
+                interactive=True,
+            ),
+            None,
+        )
+
+    text = (chat_input.get("text") or "").strip()
+    files = chat_input.get("files") or []
+    if not text and not files:
+        return (
+            gr.MultimodalTextbox(
+                value=empty_value,
+                submit_btn=True,
+                stop_btn=False,
+                interactive=True,
+            ),
+            None,
+        )
+
+    return (
+        gr.MultimodalTextbox(
+            value=empty_value,
+            submit_btn=False,
+            stop_btn=True,
+            interactive=False,
+            placeholder="",
+        ),
+        {"text": chat_input.get("text") or "", "files": files},
+    )
+
+
+def restore_text_chat_input():
+    """生成结束或被中断后恢复输入框。"""
+    return gr.MultimodalTextbox(
+        submit_btn=True,
+        stop_btn=False,
+        interactive=True,
+        placeholder="输入消息或上传文件…",
+    )
 
 
 def submit_voice_chat(messages, audio_input):
@@ -847,6 +896,7 @@ with gr.Blocks(
                 ["textarea", "消息"],
                 [".upload-button", "上传文件"],
                 [".submit-button", "发送消息"],
+                [".stop-button", "停止生成"],
             ]) {
                 const control = composer.querySelector("#cd-message-input " + selector);
                 control?.setAttribute("aria-label", label);
@@ -995,6 +1045,8 @@ with gr.Blocks(
                     show_label=False,
                     max_lines=6,
                     min_width=0,
+                    submit_btn=True,
+                    stop_btn=False,
                     elem_id="cd-message-input",
                 )
                 audio_input = gr.Audio(
@@ -1010,9 +1062,34 @@ with gr.Blocks(
     new_chat.add([chatbot, chat_input, audio_input])
     clear.add([chatbot, chat_input, audio_input])
 
-    chat_input.submit(
-        fn=submit_text_chat, inputs=[chatbot, chat_input], outputs=[chatbot, chat_input],
+    saved_chat_input = gr.State(None)
+    user_submit_event = chat_input.submit(
+        fn=prepare_text_chat,
+        inputs=[chat_input],
+        outputs=[chat_input, saved_chat_input],
+        queue=False,
+        api_visibility="undocumented",
+    )
+    generation_event = user_submit_event.then(
+        fn=submit_text_chat,
+        inputs=[chatbot, saved_chat_input],
+        outputs=[chatbot, chat_input],
         api_name="grodio_view",
+    )
+    generation_event.then(
+        fn=restore_text_chat_input,
+        inputs=None,
+        outputs=[chat_input],
+        queue=False,
+        api_visibility="undocumented",
+    )
+    chat_input.stop(
+        fn=restore_text_chat_input,
+        inputs=None,
+        outputs=[chat_input],
+        cancels=[generation_event],
+        queue=False,
+        api_visibility="undocumented",
     )
     chatbot.change(
         fn=None,

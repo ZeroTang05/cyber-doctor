@@ -44,6 +44,22 @@ __output_format = json.dumps({
 
 _GENERATE_PPT_PROMPT_ = f'''请你根据用户要求生成ppt的详细内容，不要省略。按这个JSON格式输出{__output_format}，只能返回JSON，且JSON不要用```包裹，不要返回markdown格式'''
 
+def _normalize_json_result(result: str) -> str:
+    """清理模型包裹的 Markdown，并校验结构化 JSON。"""
+    if not isinstance(result, str) or not result.strip():
+        raise ValueError("PPT 内容模型没有返回可用正文")
+    cleaned = re.sub(r"\x60{3}(?:json)?", "", result, flags=re.IGNORECASE).strip()
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start < 0 or end <= start:
+        raise ValueError("PPT 内容模型没有返回完整 JSON")
+    try:
+        parsed = json.loads(cleaned[start : end + 1])
+    except json.JSONDecodeError as error:
+        raise ValueError("PPT 内容模型返回的 JSON 无法解析") from error
+    return json.dumps(parsed, ensure_ascii=False)
+
+
 def __construct_messages(question: str, history: List[List | None]) -> List[Dict[str, str]]:
     messages = [
         {"role": "system",
@@ -63,26 +79,11 @@ def generate_ppt_content(question: str,
                          history: List[List | None] | None = None) -> str:
     messages = __construct_messages(question, history or [])
     print(messages)
-    result = Clientfactory().get_client().chat_using_messages(messages)
+    result = _normalize_json_result(
+        Clientfactory().get_client().chat_using_messages(messages)
+    )
     print(result)
-    print(type(result))
-
-    result = re.sub(r'\bjson\b', '', result)
-    result = re.sub(r'`','',result)
-
-    index_of_last = result.rfind('"')
-    total_result=None
-    print(result)
-
-    if index_of_last!= -1 and result[index_of_last + 1:] == '}]}]}':
-        # 如果已经是正确的，则不做任何改变
-        total_result = result
-        print(total_result)
-        return total_result
-    else:
-        total_result = result[:index_of_last + 1] + '}]}]}'
-        print(total_result)
-        return total_result
+    return result
 
 
 

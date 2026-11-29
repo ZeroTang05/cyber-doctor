@@ -12,6 +12,7 @@ from env import get_env_value
 
 
 ModelCapability = Literal["llm", "img_gen", "img_describe", "video_gen"]
+DEFAULT_MAX_OUTPUT_TOKENS = 20480
 
 
 @dataclass(frozen=True)
@@ -99,12 +100,12 @@ class OpenAIChatClient:
         return self.config.model_name
 
     def chat_with_ai(self, prompt: str) -> str:
-        response = self.client.with_options(timeout=30.0).chat.completions.create(
+        response = self.client.with_options(timeout=180.0).chat.completions.create(
             model=self.model_name,
             messages=[{"role": "user", "content": prompt}],
             top_p=0.7,
             temperature=0.95,
-            max_tokens=1024,
+            max_tokens=DEFAULT_MAX_OUTPUT_TOKENS,
         )
         content = response.choices[0].message.content
         if not content:
@@ -114,11 +115,12 @@ class OpenAIChatClient:
     def chat_with_ai_stream(
         self, prompt: str, history: list[list[str]] | None = None
     ) -> ChatCompletion | Stream[ChatCompletionChunk]:
-        response = self.client.with_options(timeout=30.0).chat.completions.create(
+        response = self.client.with_options(timeout=180.0).chat.completions.create(
             model=self.model_name,
             messages=self.construct_message(prompt, history or []),
             top_p=0.7,
             temperature=0.95,
+            max_tokens=DEFAULT_MAX_OUTPUT_TOKENS,
             stream=True,
         )
         return response
@@ -145,9 +147,22 @@ class OpenAIChatClient:
             messages=messages,
             top_p=0.7,
             temperature=0.2,
-            max_tokens=20480,
+            max_tokens=DEFAULT_MAX_OUTPUT_TOKENS,
         )
         content = response.choices[0].message.content
         if not content:
             raise ValueError("主模型未返回可用正文")
         return content
+
+    def chat_using_messages_stream(
+        self, messages: list[dict]
+    ) -> Stream[ChatCompletionChunk]:
+        """流式生成文档与语音文案，供界面逐步显示思考过程。"""
+        return self.client.with_options(timeout=180.0).chat.completions.create(
+            model=self.model_name,
+            messages=messages,
+            top_p=0.7,
+            temperature=0.2,
+            max_tokens=DEFAULT_MAX_OUTPUT_TOKENS,
+            stream=True,
+        )

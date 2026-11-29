@@ -22,5 +22,5 @@ flagged/
 bug-report.md
 gui-test-screenshots/
 compose.override.yaml
-
+.DS_Store
 data/

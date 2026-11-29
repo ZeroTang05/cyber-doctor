@@ -19,5 +19,5 @@ def get_app_root():
 
 def get_env_value(key):
     """从项目根目录的 ``.env`` 文件读取一个配置值。"""
-    value = dotenv_values(_ENV_FILE).get(key)
+    value = dotenv_values(_ENV_FILE, interpolate=False).get(key)
     return value.strip() if isinstance(value, str) and value.strip() else None

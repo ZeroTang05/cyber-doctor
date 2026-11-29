@@ -1,9 +1,0 @@
-gradio==6.32.0
-openai==3.58.0
-python-dotenv==1.2.4
-httpx==0.28.1
-icecream==2.2.0
-# Keep the original Gradio compatible with its web and API-schema dependencies.
-huggingface-hub==2.4.0
-fastapi==0.165.0
-pydantic==2.14.4

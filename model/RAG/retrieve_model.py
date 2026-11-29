@@ -9,7 +9,7 @@ import os
 os.environ["MODELSCOPE_CACHE"] = os.path.join(get_app_root(), ".models", "modelscope")
 os.environ["HF_HOME"] = os.path.join(get_app_root(), ".models", "huggingface")
 
-from langchain_community.embeddings import ModelScopeEmbeddings
+from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_core.vectorstores import VectorStoreRetriever
 from langchain_community.document_loaders import (
     DirectoryLoader,
@@ -53,8 +53,12 @@ class Retrievemodel(Modelbase):
         # self._loader = PyPDFDirectoryLoader
         self._text_splitter = RecursiveCharacterTextSplitter
         # self._embedding = OpenAIEmbeddings()
-        self._embedding = ModelScopeEmbeddings(
-            model_id=self._embedding_model_path,
+        embedding_device = Config.get_instance().get_with_nested_params(
+            "model", "embedding", "device"
+        )
+        self._embedding = HuggingFaceEmbeddings(
+            model_name=self._embedding_model_path,
+            model_kwargs={"device": embedding_device},
         )
         self._data_path = Config.get_instance().get_with_nested_params(
             "Knowledge-base-path"

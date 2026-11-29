@@ -1,7 +1,7 @@
 <h1 align="center">「赛博华佗」🩺 cyber-doctor 你的健康小管家</h1>
 
 <p align="center">
-  <img src="README/bot.jpg" alt="赛博华佗图标" width="160" />
+  <img src="README/cover.jpg" alt="赛博华佗 cyber-doctor · 开源健康知识助手" width="100%" />
 </p>
 
 <p align="center">

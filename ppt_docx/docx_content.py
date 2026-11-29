@@ -44,6 +44,22 @@ __output_format_docx = json.dumps({
 # 定义一个 prompt 用于生成 docx 内容
 _GENERATE_DOCX_PROMPT_ = f'''请你根据用户要求生成docx的详细内容，不要省略。按这个JSON格式输出{__output_format_docx}，只能返回JSON，且JSON不要用```包裹，不要返回markdown格式'''
 
+def parse_docx_json(result: str) -> Dict:
+    """清理模型包裹的 Markdown，并校验结构化 JSON。"""
+    if not isinstance(result, str) or not result.strip():
+        raise ValueError("Word 内容模型没有返回可用正文")
+    cleaned = re.sub(r"\x60{3}(?:json)?", "", result, flags=re.IGNORECASE).strip()
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start < 0 or end <= start:
+        raise ValueError("Word 内容模型没有返回完整 JSON")
+    try:
+        parsed = json.loads(cleaned[start : end + 1])
+    except json.JSONDecodeError as error:
+        raise ValueError("Word 内容模型返回的 JSON 无法解析") from error
+    return parsed
+
+
 # 构造消息函数，历史记录被包括在内
 def __construct_messages_docx(question: str, history: List[List | None]) -> List[Dict[str, str]]:
     messages = [
@@ -59,24 +75,6 @@ def __construct_messages_docx(question: str, history: List[List | None]) -> List
 
     return messages
 
-def parse_docx_json(raw_text: str) -> Dict:
-    """清洗大模型返回的 Word 文档内容并解析为 JSON 字典。"""
-    cleaned = re.sub(r"```(?:json)?", "", raw_text or "", flags=re.IGNORECASE).replace("`", "").strip()
-    start = cleaned.find("{")
-    end = cleaned.rfind("}")
-    if start != -1 and end != -1 and end > start:
-        candidate = cleaned[start : end + 1]
-        try:
-            return json.loads(candidate)
-        except json.JSONDecodeError:
-            pass
-    index_of_last = cleaned.rfind('"')
-    if index_of_last != -1:
-        repaired = cleaned[start if start != -1 else 0 : index_of_last + 1] + "}]}]}"
-        return json.loads(repaired)
-    return json.loads(cleaned)
-
-
 def stream_docx_content(question: str, history: List[List | None] | None = None):
     """流式请求大模型生成 Word 文档结构 JSON，供界面实时展示思考过程。"""
     messages = __construct_messages_docx(question, history or [])
@@ -85,7 +83,7 @@ def stream_docx_content(question: str, history: List[List | None] | None = None)
 
 # 生成 docx 内容的函数
 def generate_docx_content(question: str,
-                         history: List[List | None] | None = None) -> str:
+                          history: List[List | None] | None = None) -> str:
     messages = __construct_messages_docx(question, history or [])
-    result = Clientfactory().get_client().chat_using_messages(messages) or ""
+    result = Clientfactory().get_client().chat_using_messages(messages)
     return json.dumps(parse_docx_json(result), ensure_ascii=False)

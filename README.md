@@ -154,7 +154,7 @@ flowchart LR
 | 层次         | 技术栈与工程实现                                                                                                                        |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
 | 前端与并发   | Python 3.12、Gradio 6、自定义 CSS；`session_jobs.py` 实现多线程会话任务管理，按会话隔离流式状态与取消句柄                             |
-| 模型接入层   | 工厂模式（`Clientfactory`）统一封装 OpenAI 兼容协议、MiniMax、智谱 AI 与 Ollama 本地模型                                              |
+| 模型接入层   | `Clientfactory` 通过 OpenAI SDK 调用兼容接口，从项目根目录 `.env` 读取主模型和专用能力配置                                               |
 | 本地 RAG     | LangChain 多线程多格式加载、`RecursiveCharacterTextSplitter(2000, 100)`、ModelScope 本地 `CoROM` 中文向量模型、FAISS                |
 | 知识图谱 RAG | Neo4j 5、`py2neo`、`pyahocorasick`（AC 多模式匹配自动机）、参数化 Cypher 双向关系查询                                               |
 | 联网搜索     | You.com Search / Research API、`requests` + `BeautifulSoup4` 自实现百度 & Bing 爬虫（自动探测编码防 GBK 乱码）+ 临时 FAISS 二次精排 |
@@ -168,7 +168,7 @@ flowchart LR
 ### 1. 拉取代码并同步环境
 
 ```bash
-git clone https://github.com/ZeroTang05/cyber-doctor.git
+git clone --branch v2 https://github.com/ZeroTang05/cyber-doctor.git
 cd cyber-doctor
 ```
 
@@ -177,7 +177,6 @@ cd cyber-doctor
 ```bash
 uv sync
 cp .env.example .env
-uv run python app.py
 ```
 
 **Windows PowerShell：**
@@ -185,23 +184,23 @@ uv run python app.py
 ```powershell
 uv sync
 Copy-Item .env.example .env
+```
+
+### 2. 配置大模型 API
+
+所有模型配置都从项目根目录的 `.env` 读取。填写 `LLM_BASE_URL`、`LLM_MODEL_NAME` 和 `LLM_API_KEY`，文本对话、意图识别、知识库问答以及 PPT 和 Word 内容生成共用这组配置。
+
+图片生成、图片理解和视频生成分别用 `IMG_GEN_*`、`IMG_DESCRIBE_*` 和 `VIDEO_GEN_*` 覆盖主模型的接口地址、模型名称或密钥。留空的字段沿用主模型配置。例如，只填写 `IMG_GEN_MODEL_NAME` 时，图片生成沿用 `LLM_BASE_URL` 和 `LLM_API_KEY`。完整字段见 [配置模板](.env.example)。
+
+### 3. 启动应用
+
+```bash
 uv run python app.py
 ```
 
 启动后浏览器访问 [http://127.0.0.1:10032](http://127.0.0.1:10032)。
 
-### 2. 配置大模型 API
-
-复制 `.env.example` 为 `.env` 后按需配置：
-
-- **OpenAI 兼容接口**（填写 `LLM_BASE_URL`、`LLM_API_KEY`、`MODEL_NAME`）：支持 [智谱 AI](https://open.bigmodel.cn/)、[豆包大模型](https://www.volcengine.com/experience/ark?utm_term=202502dsinvite&ac=DSASUQY5&rc=II9TBGSX)、[硅基流动](https://cloud.siliconflow.cn/i/VWOdVvvM)、[DeepSeek](https://platform.deepseek.com/)、[通义千问 Qwen](https://bailian.console.aliyun.com/)。
-- **MiniMax**：配置 `MINIMAX_API_KEY`（或 `api_key_minimax`）并设置 `LLM_PROVIDER=minimax`（图片理解可设置 `IMAGE_DESCRIBE_PROVIDER=minimax`）。
-- **Ollama 本地模型**：将 `LLM_BASE_URL` 指向 `http://127.0.0.1:11434/v1`。
-
-> [!TIP]
-> 如果还没申请 API，可以通过上面的邀请链接注册获取新人试用额度。团队本身缺少逐个申请和长期测试多家 API 的条件，遇到平台接口格式差异可能会出 bug，**欢迎提 Issue 和 PR 一起补全适配，你的反馈是对开源社区最直接的帮助。**
-
-### 3. 可选模块配置
+### 可选模块配置
 
 | 模块           | 配置说明                                                                                                                                                                           |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -252,7 +251,7 @@ cyber-doctor/
 ├── konwledge-base/                 # 本地健康科普知识库目录
 ├── Internet/                       # 联网搜索链（You.com + 自实现百度/Bing 爬虫）
 ├── audio/                          # 语音播报文本提取、Edge TTS 合成与医学符号清洗
-├── client/                         # 客户端工厂（OpenAI 兼容 / MiniMax / 智谱）
+├── client/                         # 统一的 OpenAI SDK 客户端和模型配置
 ├── config/                         # YAML 配置与加载器
 ├── kg/                             # Neo4j 连接、Cypher 查询与示例图谱导入脚本
 ├── model/                          # 检索模型层（本地 RAG / AC 自动机实体匹配 / 网页临时 RAG）

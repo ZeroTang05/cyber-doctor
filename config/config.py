@@ -4,7 +4,7 @@ from functools import lru_cache
 import yaml
 import os
 
-from env import get_app_root
+from env import get_app_root, get_env_value
 
 
 class Config(object):
@@ -25,7 +25,9 @@ class Config(object):
     def _load_config(cls):
         instance = Config()
         root = get_app_root()
-        env = os.environ.get("PY_ENVIRONMENT")
+        env = get_env_value("PY_ENVIRONMENT")
+        if not env:
+            raise ValueError("请在 .env 中配置 PY_ENVIRONMENT")
         print(env)
         with open(os.path.join(root, "config", f"config-{env}.yaml"), "r", encoding="utf-8") as f:
             setattr(instance, "_config", yaml.load(f, Loader=yaml.FullLoader))

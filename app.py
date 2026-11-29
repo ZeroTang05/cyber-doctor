@@ -89,18 +89,14 @@ def docx_to_str(file_path):
     return "\n".join(text)
 
 
-# pip install chardet
 def text_file_to_str(text_file):
-    import chardet
+    """识别上传文本的编码并解码。"""
+    from charset_normalizer import from_bytes
 
-    with open(text_file, "rb") as file:
-        raw_data = file.read()
-        result = chardet.detect(raw_data)
-        encoding = result["encoding"]
-
-    # 使用检测到的编码来读取文件
-    with open(text_file, "r", encoding=encoding) as file:
-        return file.read()
+    match = from_bytes(Path(text_file).read_bytes()).best()
+    if match is None:
+        raise ValueError("无法识别上传文本的编码")
+    return str(match)
 
 
 def image_to_base64(image_path):
@@ -958,15 +954,13 @@ def chat_messages(turns, thoughts, thinking_turns=None):
 
 
 def _render_state_tuple(rendered_state):
-    """规范化前端渲染同步状态三元组 (session_version, session_running, global_version)。"""
-    if isinstance(rendered_state, (list, tuple)) and len(rendered_state) == 3:
-        return rendered_state[0], bool(rendered_state[1]), rendered_state[2]
-    return -1, False, -1
+    """读取浏览器标识、当前会话状态和浏览器同步版本。"""
+    return rendered_state or ("", -1, False, -1)
 
 
-def _build_global_sync_output(prev_bg_version: int):
-    """若任一后台会话有新进展则返回最新全局版本号与 JSON 载荷，否则跳过更新。"""
-    sync = JOB_MANAGER.get_global_sync(prev_bg_version)
+def _build_background_sync_output(browser_id: str, prev_bg_version: int):
+    """仅同步当前浏览器的后台任务。"""
+    sync = JOB_MANAGER.get_browser_sync(browser_id, prev_bg_version)
     if sync is None:
         return prev_bg_version, gr.skip()
     new_bg_version, payload = sync
@@ -975,7 +969,7 @@ def _build_global_sync_output(prev_bg_version: int):
 
 def submit_text_chat(messages, chat_input, active_session_id, rendered_state):
     """提交文字或附件：秒级启动后台会话线程并立即返回，支持随时新开或切换其他会话。"""
-    _, _, prev_bg_version = _render_state_tuple(rendered_state)
+    browser_id, _, _, prev_bg_version = _render_state_tuple(rendered_state)
     if chat_input is None or not ((chat_input.get("text") or "").strip() or chat_input.get("files")):
         # 空提交也返回输入框值，避免 Gradio 将组件写成 null。
         return (
@@ -986,8 +980,9 @@ def submit_text_chat(messages, chat_input, active_session_id, rendered_state):
             gr.skip(),
         )
 
+    browser_id = browser_id or uuid.uuid4().hex
     session_id = (active_session_id or "").strip() or uuid.uuid4().hex
-    snapshot = JOB_MANAGER.get_snapshot(session_id)
+    snapshot = JOB_MANAGER.get_snapshot(browser_id, session_id)
     base_messages = snapshot[0] if snapshot is not None else (messages or [])
     turns, thoughts = chat_turns(base_messages)
     chat_input_copy = {
@@ -1011,13 +1006,13 @@ def submit_text_chat(messages, chat_input, active_session_id, rendered_state):
             ):
                 break
 
-    job = JOB_MANAGER.start_job(session_id, initial_messages, _worker)
-    new_bg_version, bg_payload = _build_global_sync_output(prev_bg_version)
+    job = JOB_MANAGER.start_job(browser_id, session_id, initial_messages, _worker)
+    new_bg_version, bg_payload = _build_background_sync_output(browser_id, prev_bg_version)
     return (
         initial_messages,
         gr.update(value={"text": "", "files": []}, submit_btn=False, stop_btn=True),
         session_id,
-        (job.version, True, new_bg_version),
+        (browser_id, job.version, True, new_bg_version),
         bg_payload,
     )
 
@@ -1027,9 +1022,10 @@ def submit_voice_chat(messages, audio_input, active_session_id, rendered_state):
     if audio_input is None:
         raise gr.Error("请先录音或上传音频。")
 
-    _, _, prev_bg_version = _render_state_tuple(rendered_state)
+    browser_id, _, _, prev_bg_version = _render_state_tuple(rendered_state)
+    browser_id = browser_id or uuid.uuid4().hex
     session_id = (active_session_id or "").strip() or uuid.uuid4().hex
-    snapshot = JOB_MANAGER.get_snapshot(session_id)
+    snapshot = JOB_MANAGER.get_snapshot(browser_id, session_id)
     base_messages = snapshot[0] if snapshot is not None else (messages or [])
     turns, thoughts = chat_turns(base_messages)
 
@@ -1049,83 +1045,83 @@ def submit_voice_chat(messages, audio_input, active_session_id, rendered_state):
             ):
                 break
 
-    job = JOB_MANAGER.start_job(session_id, initial_messages, _worker)
-    new_bg_version, bg_payload = _build_global_sync_output(prev_bg_version)
+    job = JOB_MANAGER.start_job(browser_id, session_id, initial_messages, _worker)
+    new_bg_version, bg_payload = _build_background_sync_output(browser_id, prev_bg_version)
     return (
         initial_messages,
         gr.update(submit_btn=False, stop_btn=True),
         session_id,
-        (job.version, True, new_bg_version),
+        (browser_id, job.version, True, new_bg_version),
         bg_payload,
     )
 
 
 def stop_active_session(active_session_id, rendered_state):
     """点击矩形停止按钮时，仅精确中止当前激活会话的后台任务，不影响其他后台会话。"""
-    _, _, prev_bg_version = _render_state_tuple(rendered_state)
-    job = JOB_MANAGER.cancel_job(active_session_id) if active_session_id else None
-    new_bg_version, bg_payload = _build_global_sync_output(prev_bg_version)
+    browser_id, _, _, prev_bg_version = _render_state_tuple(rendered_state)
+    job = JOB_MANAGER.cancel_job(browser_id, active_session_id)
+    new_bg_version, bg_payload = _build_background_sync_output(browser_id, prev_bg_version)
     if job is None:
         return (
             gr.skip(),
             gr.update(submit_btn=True, stop_btn=False),
-            (-1, False, new_bg_version),
+            (browser_id, -1, False, new_bg_version),
             bg_payload,
         )
     return (
         list(job.messages),
         gr.update(submit_btn=True, stop_btn=False),
-        (job.version, False, new_bg_version),
+        (browser_id, job.version, False, new_bg_version),
         bg_payload,
     )
 
 
 def new_session(new_session_id, rendered_state):
     """新开空白会话：切换前端视图到新会话 ID，原有后台会话继续独立运行。"""
-    _, _, prev_bg_version = _render_state_tuple(rendered_state)
+    browser_id, _, _, prev_bg_version = _render_state_tuple(rendered_state)
     session_id = (new_session_id or "").strip() or uuid.uuid4().hex
-    new_bg_version, bg_payload = _build_global_sync_output(prev_bg_version)
+    new_bg_version, bg_payload = _build_background_sync_output(browser_id, prev_bg_version)
     return (
         [],
         gr.update(value={"text": "", "files": []}, submit_btn=True, stop_btn=False),
         None,
         session_id,
-        (-1, False, new_bg_version),
+        (browser_id, -1, False, new_bg_version),
         bg_payload,
     )
 
 
 def clear_session(active_session_id, rendered_state):
     """清除当前会话记录并中止当前会话任务，其他后台会话不受影响。"""
-    _, _, prev_bg_version = _render_state_tuple(rendered_state)
+    browser_id, _, _, prev_bg_version = _render_state_tuple(rendered_state)
     if active_session_id:
-        JOB_MANAGER.remove_job(active_session_id)
-    new_bg_version, bg_payload = _build_global_sync_output(prev_bg_version)
+        JOB_MANAGER.remove_job(browser_id, active_session_id)
+    new_bg_version, bg_payload = _build_background_sync_output(browser_id, prev_bg_version)
     return (
         [],
         gr.update(value={"text": "", "files": []}, submit_btn=True, stop_btn=False),
         None,
-        (-1, False, new_bg_version),
+        (browser_id, -1, False, new_bg_version),
         bg_payload,
     )
 
 
 def sync_active_session(active_session_id, rendered_state):
     """轻量定时同步：仅在当前会话有新输出或后台会话状态变化时才刷新 UI。"""
-    rendered_version, rendered_running, prev_bg_version = _render_state_tuple(rendered_state)
-    new_bg_version, bg_payload = _build_global_sync_output(prev_bg_version)
+    browser_id, rendered_version, rendered_running, prev_bg_version = _render_state_tuple(rendered_state)
+    new_bg_version, bg_payload = _build_background_sync_output(browser_id, prev_bg_version)
 
-    snapshot = JOB_MANAGER.get_snapshot(active_session_id) if active_session_id else None
+    snapshot = JOB_MANAGER.get_snapshot(browser_id, active_session_id)
     if snapshot is None:
         if rendered_running:
             return (
                 gr.skip(),
                 gr.update(submit_btn=True, stop_btn=False),
-                (-1, False, new_bg_version),
+                (browser_id, -1, False, new_bg_version),
                 bg_payload,
             )
         if new_bg_version != prev_bg_version:
-            return gr.skip(), gr.skip(), (rendered_version, False, new_bg_version), bg_payload
+            return gr.skip(), gr.skip(), (browser_id, rendered_version, False, new_bg_version), bg_payload
         return gr.skip(), gr.skip(), gr.skip(), gr.skip()
 
     messages, running, version = snapshot
@@ -1141,7 +1137,7 @@ def sync_active_session(active_session_id, rendered_state):
         and new_bg_version == prev_bg_version
     ):
         return gr.skip(), gr.skip(), gr.skip(), gr.skip()
-    return chat_out, composer_out, (version, running, new_bg_version), bg_payload
+    return chat_out, composer_out, (browser_id, version, running, new_bg_version), bg_payload
 
 
 def _extract_local_file_path(file_info: dict) -> str:
@@ -1197,20 +1193,12 @@ def _normalize_restored_messages(messages: list) -> list:
 
 def restore_history(payload, rendered_state=None):
     """切换或恢复历史会话：优先衔接后台实时状态，否则安全恢复浏览器缓存。"""
-    _, _, prev_bg_version = _render_state_tuple(rendered_state)
-    new_bg_version, bg_payload = _build_global_sync_output(prev_bg_version)
-    if not payload:
-        new_id = uuid.uuid4().hex
-        return (
-            [],
-            gr.update(value={"text": "", "files": []}, submit_btn=True, stop_btn=False),
-            new_id,
-            (-1, False, new_bg_version),
-            bg_payload,
-        )
-
-    parsed = json.loads(payload)
+    browser_id, _, _, prev_bg_version = _render_state_tuple(rendered_state)
+    parsed = json.loads(payload) if payload else {}
     if isinstance(parsed, dict):
+        if not browser_id:
+            browser_id = (parsed.get("browserId") or "").strip() or uuid.uuid4().hex
+            prev_bg_version = -1
         session_id = (parsed.get("id") or "").strip() or uuid.uuid4().hex
         raw_messages = parsed.get("messages") or []
     elif isinstance(parsed, list):
@@ -1219,14 +1207,15 @@ def restore_history(payload, rendered_state=None):
     else:
         raise ValueError("浏览器缓存的会话格式无效")
 
-    snapshot = JOB_MANAGER.get_snapshot(session_id)
+    new_bg_version, bg_payload = _build_background_sync_output(browser_id, prev_bg_version)
+    snapshot = JOB_MANAGER.get_snapshot(browser_id, session_id)
     if snapshot is not None:
         live_messages, running, version = snapshot
         return (
             live_messages,
             gr.update(value={"text": "", "files": []}, submit_btn=not running, stop_btn=running),
             session_id,
-            (version, running, new_bg_version),
+            (browser_id, version, running, new_bg_version),
             bg_payload,
         )
 
@@ -1234,7 +1223,7 @@ def restore_history(payload, rendered_state=None):
         _normalize_restored_messages(raw_messages),
         gr.update(value={"text": "", "files": []}, submit_btn=True, stop_btn=False),
         session_id,
-        (-1, False, new_bg_version),
+        (browser_id, -1, False, new_bg_version),
         bg_payload,
     )
 
@@ -1301,6 +1290,9 @@ with gr.Blocks(
         const historyPanel = document.getElementById("cd-history");
         const historyList = historyPanel?.querySelector(".cd-history-list");
         const historyStorageKey = "cyber-doctor:history:v1";
+        const browserStorageKey = "cyber-doctor:browser-id";
+        const browserId = localStorage.getItem(browserStorageKey) || crypto.randomUUID();
+        localStorage.setItem(browserStorageKey, browserId);
         const compact = matchMedia("(max-width: 640px)");
         let pendingPrompt;
 
@@ -1446,6 +1438,7 @@ with gr.Blocks(
             window.__cdCurrentHistoryId = id;
             window.__cdHistoryPayload = JSON.stringify({
                 id,
+                browserId,
                 messages: item?.messages || [],
             });
             store.currentId = id;
@@ -1526,6 +1519,7 @@ with gr.Blocks(
         window.__cdCurrentHistoryId = initialItem?.id || newHistoryId();
         window.__cdHistoryPayload = JSON.stringify({
             id: window.__cdCurrentHistoryId,
+            browserId,
             messages: initialItem?.messages || [],
         });
         renderHistoryList();
@@ -1627,7 +1621,7 @@ with gr.Blocks(
             history_select = gr.Button(value="", elem_id="cd-history-select")
             bg_sync_box = gr.Textbox(value="", elem_id="cd-bg-sync")
             active_session_id = gr.State("")
-            rendered_state = gr.State((-1, False, -1))
+            rendered_state = gr.State(("", -1, False, -1))
             sync_timer = gr.Timer(value=0.2)
 
         with gr.Column(elem_id="cd-workspace", min_width=0):

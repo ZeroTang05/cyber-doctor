@@ -14,6 +14,7 @@ class SessionJob:
     """单个会话的后台生成状态快照与取消控制句柄。"""
 
     session_id: str
+    browser_id: str
     messages: list[dict[str, Any]] = field(default_factory=list)
     running: bool = False
     version: int = 0
@@ -27,27 +28,32 @@ class SessionJobManager:
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._jobs: dict[str, SessionJob] = {}
-        self._global_version: int = 0
+        self._jobs: dict[tuple[str, str], SessionJob] = {}
+        self._versions: dict[str, int] = {}
+
+    def _advance_version(self, browser_id: str) -> None:
+        self._versions[browser_id] = self._versions.get(browser_id, 0) + 1
 
     def start_job(
         self,
+        browser_id: str,
         session_id: str,
         initial_messages: list[dict[str, Any]],
         worker_fn: Callable[[SessionJob], None],
     ) -> SessionJob:
         """为指定会话启动后台执行线程；若同会话已有运行中任务则先取消。"""
-        self.cancel_job(session_id)
+        self.cancel_job(browser_id, session_id)
         job = SessionJob(
             session_id=session_id,
+            browser_id=browser_id,
             messages=list(initial_messages),
             running=True,
             version=1,
             updated_at=time.time(),
         )
         with self._lock:
-            self._jobs[session_id] = job
-            self._global_version += 1
+            self._jobs[browser_id, session_id] = job
+            self._advance_version(browser_id)
 
         def _runner() -> None:
             try:
@@ -91,18 +97,18 @@ class SessionJobManager:
     def update_messages(self, job: SessionJob, messages: list[dict[str, Any]]) -> bool:
         """更新后台任务的最新消息列表；若任务已取消或被新任务取代则返回 False。"""
         with self._lock:
-            if self._jobs.get(job.session_id) is not job or job.cancel_event.is_set():
+            if self._jobs.get((job.browser_id, job.session_id)) is not job or job.cancel_event.is_set():
                 return False
             job.messages = list(messages)
             job.version += 1
             job.updated_at = time.time()
-            self._global_version += 1
+            self._advance_version(job.browser_id)
             return True
 
     def append_error_message(self, job: SessionJob, error_text: str) -> None:
         """在未捕获异常时将错误文案写入当前会话末尾，避免页面停留在处理中。"""
         with self._lock:
-            if self._jobs.get(job.session_id) is not job:
+            if self._jobs.get((job.browser_id, job.session_id)) is not job:
                 return
             updated = list(job.messages)
             if updated and updated[-1].get("role") == "assistant" and not (
@@ -114,25 +120,25 @@ class SessionJobManager:
             job.messages = updated
             job.version += 1
             job.updated_at = time.time()
-            self._global_version += 1
+            self._advance_version(job.browser_id)
 
     def finish_job(self, job: SessionJob) -> None:
         """标记会话后台任务结束并收敛未完成的思考气泡状态。"""
         with self._lock:
-            if self._jobs.get(job.session_id) is not job:
+            if self._jobs.get((job.browser_id, job.session_id)) is not job:
                 return
             job.messages = _finalize_pending_thinking(job.messages)
             job.running = False
             job.active_stream = None
             job.version += 1
             job.updated_at = time.time()
-            self._global_version += 1
+            self._advance_version(job.browser_id)
 
-    def cancel_job(self, session_id: str) -> SessionJob | None:
+    def cancel_job(self, browser_id: str, session_id: str) -> SessionJob | None:
         """精确取消指定会话的后台任务并立即关闭其活跃流，不影响其他会话。"""
         stream_to_close = None
         with self._lock:
-            job = self._jobs.get(session_id)
+            job = self._jobs.get((browser_id, session_id))
             if job is None:
                 return None
             job.cancel_event.set()
@@ -143,7 +149,7 @@ class SessionJobManager:
                 job.running = False
                 job.version += 1
                 job.updated_at = time.time()
-                self._global_version += 1
+                self._advance_version(browser_id)
         if stream_to_close is not None and hasattr(stream_to_close, "close"):
             try:
                 stream_to_close.close()
@@ -151,39 +157,46 @@ class SessionJobManager:
                 pass
         return job
 
-    def remove_job(self, session_id: str) -> None:
+    def remove_job(self, browser_id: str, session_id: str) -> None:
         """取消并移除指定会话的内存状态（用于清除当前会话记录）。"""
-        self.cancel_job(session_id)
+        self.cancel_job(browser_id, session_id)
         with self._lock:
-            if session_id in self._jobs:
-                del self._jobs[session_id]
-                self._global_version += 1
+            if self._jobs.pop((browser_id, session_id), None) is not None:
+                self._advance_version(browser_id)
 
-    def get_snapshot(self, session_id: str) -> tuple[list[dict[str, Any]], bool, int] | None:
+    def get_snapshot(
+        self, browser_id: str, session_id: str
+    ) -> tuple[list[dict[str, Any]], bool, int] | None:
         """获取指定会话的 (messages, running, version) 快照。"""
         with self._lock:
-            job = self._jobs.get(session_id)
+            job = self._jobs.get((browser_id, session_id))
             if job is None:
                 return None
             return list(job.messages), job.running, job.version
 
-    def get_global_sync(self, last_global_version: int) -> tuple[int, dict[str, Any]] | None:
-        """当任一后台会话有新进展时，返回最新全局版本号与所有会话同步载荷。"""
+    def get_browser_sync(
+        self, browser_id: str, last_version: int
+    ) -> tuple[int, dict[str, Any]] | None:
+        """返回当前浏览器的会话状态和版本号。"""
         with self._lock:
-            if self._global_version == last_global_version:
+            version = self._versions.get(browser_id, 0)
+            if version == last_version:
                 return None
-            running_ids = [sid for sid, job in self._jobs.items() if job.running]
+            jobs = [
+                job for (owner, _), job in self._jobs.items() if owner == browser_id
+            ]
+            running_ids = [job.session_id for job in jobs if job.running]
             snapshots = [
                 {
-                    "id": sid,
+                    "id": job.session_id,
                     "running": job.running,
                     "updatedAt": int(job.updated_at * 1000),
                     "messages": list(job.messages),
                 }
-                for sid, job in self._jobs.items()
+                for job in jobs
                 if job.messages
             ]
-            return self._global_version, {
+            return version, {
                 "runningIds": running_ids,
                 "snapshots": snapshots,
             }

@@ -7,7 +7,7 @@ import json
 from client.clientfactory import Clientfactory
 from qa.purpose_type import userPurposeType
 from pathlib import Path
-from env import get_env_value
+from env import get_app_root
 
 
 def is_file_path(path):
@@ -114,20 +114,20 @@ def RAG_tool(
 # 处理ImageGeneration问题的函数
 def process_images_tool(question_type, question, history, image_url=None):
     client = Clientfactory.get_special_client(client_type=question_type)
-    if (get_env_value("IMAGE_PROVIDER") or "zhipu").strip().lower() == "minimax":
-        from client.minimaxAPI.client import image_model
-
-        response = client.images.generate(
-            model=image_model(),
-            prompt=question,
-        )
-    else:
-        response = client.images.generations(
-            model=get_env_value("IMAGE_GENERATE_MODEL"),
-            prompt=question,
-        )
-    print(response.data[0].url)
-    return (response.data[0].url, question_type)
+    response = client.images.generate(
+        model=Clientfactory.get_special_model(question_type),
+        prompt=question,
+    )
+    image = response.data[0]
+    image_url = getattr(image, "url", None)
+    if not image_url:
+        image_base64 = getattr(image, "b64_json", None)
+        if image_base64:
+            image_url = f"data:image/png;base64,{image_base64}"
+    if not image_url:
+        raise ValueError("图片生成接口没有返回图片 URL")
+    print(image_url)
+    return (image_url, question_type)
 
 
 def process_image_describe_tool(question_type, question, history, image_url=None):
@@ -155,18 +155,14 @@ def process_image_describe_tool(question_type, question, history, image_url=None
     message_content.append({"type": "text", "text": question})
 
     messages = [{"role": "user", "content": message_content}]
-    if (get_env_value("IMAGE_DESCRIBE_PROVIDER") or "zhipu").strip().lower() == "minimax":
-        from client.minimaxAPI.client import MiniMaxAPI
-
-        return (MiniMaxAPI().stream_image_answer(messages), question_type)
-
     client = Clientfactory.get_special_client(client_type=question_type)
     response = client.chat.completions.create(
-        model=get_env_value("IMAGE_DESCRIBE_MODEL"),
+        model=Clientfactory.get_special_model(question_type),
         messages=messages,
         max_tokens=20480,
+        stream=True,
     )
-    return (response.choices[0].message.content, question_type)
+    return (response, question_type)
 
 
 def process_ppt_tool(
@@ -202,34 +198,23 @@ def process_docx_tool(
 
 def process_text_video_tool(question_type, question, history, image_url=None):
     client = Clientfactory.get_special_client(client_type=question_type)
-    try:
-        chatRequest = client.videos.generations(
-            model=get_env_value("VIDEO_GENERATE_MODEL"),
-            prompt=question,
-        )
-        print(chatRequest)
-
-        start_time = time.time()  # 开始计时
-        video_url = None
-        timeout = 120
-        while time.time() - start_time < timeout:
-            # 请求视频生成结果
-            print(chatRequest.id)
-            response = client.videos.retrieve_videos_result(id=chatRequest.id)
-
-            # 检查任务状态是否成功
-            if response.task_status == "SUCCESS" and response.video_result:
-                video_url = response.video_result[0].url
-                print("视频URL:", video_url)
-                return ((video_url, "视频"), question_type)
-            else:
-                print("任务未完成，请等待...")
-
-            # 等待一段时间再请求
-            time.sleep(2)  # 每次请求后等待2秒再继续
-
-    except:
-        return (None, question_type)
+    video = client.videos.create(
+        model=Clientfactory.get_special_model(question_type),
+        prompt=question,
+    )
+    deadline = time.monotonic() + 120
+    while time.monotonic() < deadline:
+        video = client.videos.retrieve(video.id)
+        if video.status == "completed":
+            video_dir = Path(get_app_root()) / "data" / "cache" / "video"
+            video_dir.mkdir(parents=True, exist_ok=True)
+            video_path = video_dir / f"{video.id}.mp4"
+            client.videos.download_content(video.id).write_to_file(video_path)
+            return ((str(video_path), "视频"), question_type)
+        if video.status == "failed":
+            raise ValueError("视频生成接口返回失败状态")
+        time.sleep(2)
+    raise TimeoutError("视频生成超过 120 秒仍未完成")
 
 
 # 处理audio问题的函数

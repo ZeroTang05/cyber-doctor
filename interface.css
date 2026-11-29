@@ -696,6 +696,18 @@ body:has(#cd-app) {
     border-color: var(--cd-accent);
 }
 
+#cd-message-input:has(.stop-button),
+#cd-message-input:has(.stop-button):focus-within {
+    --block-border-width: 0px;
+    --block-shadow: none;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+#cd-app [data-testid="status-tracker"] {
+    display: none;
+}
+
 #cd-message-input textarea {
     flex: 1 1 0;
     min-width: 0;

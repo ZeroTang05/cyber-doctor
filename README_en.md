@@ -114,7 +114,7 @@ flowchart LR
 | Layer | Implementation |
 | --- | --- |
 | Interface and concurrency | Python 3.12, Gradio 6, and custom CSS. [`session_jobs.py`](session_jobs.py) manages background threads and isolates streaming state and cancellation by session. |
-| Model access | The `Clientfactory` factory wraps OpenAI-compatible providers, including Zhipu AI, MiniMax, and local Ollama models. |
+| Model access | `Clientfactory` uses the OpenAI SDK with model settings from the project's `.env` file. |
 | Local RAG | LangChain loads documents in parallel. `RecursiveCharacterTextSplitter` uses 2,000-character chunks with a 100-character overlap. ModelScope supplies the CoROM Chinese embedding model, and FAISS indexes the passages. |
 | Knowledge graph RAG | Neo4j 5, `py2neo`, Aho–Corasick entity matching with `pyahocorasick`, and parameterized Cypher queries for relationships in both directions. |
 | Web search | You.com Search and Research APIs, built-in Baidu and Bing crawlers using `requests` and Beautiful Soup, encoding detection for pages such as GBK, and a temporary FAISS index for ranking passages. |
@@ -128,7 +128,7 @@ flowchart LR
 ### 1. Clone and set up the environment
 
 ```bash
-git clone https://github.com/ZeroTang05/cyber-doctor.git
+git clone --branch v2 https://github.com/ZeroTang05/cyber-doctor.git
 cd cyber-doctor
 uv sync
 ```
@@ -147,11 +147,9 @@ Copy-Item .env.example .env
 
 ### 2. Configure a model provider
 
-- **OpenAI-compatible endpoints.** Set `LLM_BASE_URL`, `LLM_API_KEY`, and `MODEL_NAME` in `.env`. Supported options include [Zhipu AI](https://open.bigmodel.cn/), [Doubao](https://www.volcengine.com/experience/ark?utm_term=202502dsinvite&ac=DSASUQY5&rc=II9TBGSX), [SiliconFlow](https://cloud.siliconflow.cn/i/VWOdVvvM), [DeepSeek](https://platform.deepseek.com/), and [Qwen](https://bailian.console.aliyun.com/).
-- **MiniMax.** Set `MINIMAX_API_KEY` or `api_key_minimax` and use `LLM_PROVIDER=minimax` in `.env` for chat. Use `IMAGE_DESCRIBE_PROVIDER=minimax` for image understanding and `IMAGE_PROVIDER=minimax` for image generation. Chat defaults to `MiniMax-M3.1-Flash` and image generation defaults to `MiniMax-H3-Image`. Override them with `MINIMAX_MODEL` and `MINIMAX_IMAGE_MODEL`.
-- **Local Ollama.** Set `LLM_BASE_URL=http://127.0.0.1:11434/v1`, set `MODEL_NAME` to an installed model, and use `LLM_API_KEY=ollama`. [Ollama's OpenAI compatibility guide](https://docs.ollama.com/api/openai-compatibility)
+The app reads model configuration exclusively from the project's `.env` file. Set `LLM_BASE_URL`, `LLM_MODEL_NAME`, and `LLM_API_KEY` for text chat, intent detection, knowledge-base answers, and PowerPoint and Word content generation.
 
-See [`.env.example`](.env.example) for all settings. If you encounter a provider compatibility issue, please open an issue or a pull request.
+Image generation, image understanding, and video generation can override individual settings with `IMG_GEN_*`, `IMG_DESCRIBE_*`, and `VIDEO_GEN_*`. Blank fields inherit the corresponding main model settings. For example, setting only `IMG_GEN_MODEL_NAME` keeps `LLM_BASE_URL` and `LLM_API_KEY` for image generation. See the [configuration template](.env.example) for all fields.
 
 ### 3. Start the app
 
@@ -168,7 +166,6 @@ Open [http://127.0.0.1:10032](http://127.0.0.1:10032) in your browser.
 | Local knowledge base | Add PDF, DOCX, TXT, Markdown, CSV, or HTML files to [`konwledge-base/`](konwledge-base/). The repository includes examples on hypertension, diabetes, and healthy living. On first use, the app downloads CoROM from ModelScope and builds a FAISS index. |
 | Web search and deep research | Set `YOUCOM_API_KEY` in `.env` to enable You.com Search and Research. Standard web search uses the built-in Baidu and Bing crawlers when no key is set. Deep research requires the key. [You.com API documentation](https://ydc-index.io/docs) |
 | Medical knowledge graph | Start Neo4j Community Edition. Set the connection URL, username, and database in [`config/config-web.yaml`](config/config-web.yaml), and set `NEO4J_PASSWORD` in `.env`. Run `uv run python kg/import_medical_graph.py` to import the sample graph. |
-| Zhipu multimodal tools | Set `IMAGE_DESCRIBE_API` for image understanding or `VIDEO_GENERATE_API` for video generation. Set `IMAGE_GENERATE_API` and `IMAGE_GENERATE_MODEL` for Zhipu image generation. |
 
 <details>
 <summary>Import a larger OpenKG medical knowledge graph from a dump</summary>

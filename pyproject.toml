@@ -9,14 +9,13 @@ dependencies = [
     "gradio>=6.32.0",
     "httpx>=0.28.1",
     "requests>=2.34.2",
+    "charset-normalizer",
     "python-dotenv>=1.2.4",
     "pyyaml>=6.0.4",
     "icecream>=2.2.0",
-    "overrides>=7.7.0",
     "pillow>=13.0.0",
     # 大模型客户端 SDK
     "openai>=3.58.0",
-    "zhipuai>=2.1.5.20250825",
     # RAG 本地知识库与向量检索
     "langchain>=1.5.2",
     "langchain-community>=0.4.2",

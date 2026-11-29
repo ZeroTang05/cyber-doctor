@@ -164,6 +164,7 @@ def process_image_describe_tool(question_type, question, history, image_url=None
     response = client.chat.completions.create(
         model=get_env_value("IMAGE_DESCRIBE_MODEL"),
         messages=messages,
+        max_tokens=20480,
     )
     return (response.choices[0].message.content, question_type)
 

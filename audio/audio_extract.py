@@ -27,6 +27,12 @@ def __construct_messages(
     return messages
 
 
+def stream_extract_text(question: str, history: List[List | None] | None = None):
+    """流式提取即将转成语音的文本，供界面实时展示思考过程。"""
+    messages = __construct_messages(question, history or [])
+    return Clientfactory().get_client().chat_using_messages_stream(messages)
+
+
 def extract_text(question: str, history: List[List | None] | None = None) -> str:
     messages = __construct_messages(question, history or [])
     result = Clientfactory().get_client().chat_using_messages(messages)

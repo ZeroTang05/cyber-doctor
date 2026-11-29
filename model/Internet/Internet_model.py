@@ -8,7 +8,7 @@ from env import get_app_root
 os.environ["MODELSCOPE_CACHE"] = os.path.join(get_app_root(), ".models", "modelscope")
 os.environ["HF_HOME"] = os.path.join(get_app_root(), ".models", "huggingface")
 
-from langchain_community.embeddings import ModelScopeEmbeddings
+from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_core.vectorstores import VectorStoreRetriever
 from langchain_community.document_loaders import DirectoryLoader, MHTMLLoader, BSHTMLLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -35,8 +35,11 @@ class InternetModel(Modelbase):
             local_files_only=True,
         )
         self._text_splitter = RecursiveCharacterTextSplitter
-        #self._embedding = OpenAIEmbeddings()
-        self._embedding = ModelScopeEmbeddings(model_id=self._embedding_model_path, model_revision=revision)
+        embedding_device = config.get_with_nested_params("model", "embedding", "device")
+        self._embedding = HuggingFaceEmbeddings(
+            model_name=self._embedding_model_path,
+            model_kwargs={"device": embedding_device},
+        )
         self._data_path = os.path.join(get_app_root(), "data/cache/internet")
         
         #self._logger: Logger = Logger("rag_retriever")

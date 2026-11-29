@@ -58,31 +58,36 @@ def __construct_messages(question: str, history: List[List | None]) -> List[Dict
 
     return messages
 
-#生成ppt的文字内容，并对格式进行检查修改
+def parse_ppt_json(raw_text: str) -> Dict:
+    """清洗大模型返回的 PPT 内容并解析为 JSON 字典。"""
+    cleaned = re.sub(r"```(?:json)?", "", raw_text or "", flags=re.IGNORECASE).replace("`", "").strip()
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        candidate = cleaned[start : end + 1]
+        try:
+            return json.loads(candidate)
+        except json.JSONDecodeError:
+            pass
+    index_of_last = cleaned.rfind('"')
+    if index_of_last != -1:
+        repaired = cleaned[start if start != -1 else 0 : index_of_last + 1] + "}]}]}"
+        return json.loads(repaired)
+    return json.loads(cleaned)
+
+
+def stream_ppt_content(question: str, history: List[List | None] | None = None):
+    """流式请求大模型生成 PPT 结构 JSON，供界面实时展示思考过程。"""
+    messages = __construct_messages(question, history or [])
+    return Clientfactory().get_client().chat_using_messages_stream(messages)
+
+
+# 生成ppt的文字内容，并对格式进行检查修改
 def generate_ppt_content(question: str,
                          history: List[List | None] | None = None) -> str:
     messages = __construct_messages(question, history or [])
-    print(messages)
-    result = Clientfactory().get_client().chat_using_messages(messages)
-    print(result)
-    print(type(result))
-
-    result = re.sub(r'\bjson\b', '', result)
-    result = re.sub(r'`','',result)
-
-    index_of_last = result.rfind('"')
-    total_result=None
-    print(result)
-
-    if index_of_last!= -1 and result[index_of_last + 1:] == '}]}]}':
-        # 如果已经是正确的，则不做任何改变
-        total_result = result
-        print(total_result)
-        return total_result
-    else:
-        total_result = result[:index_of_last + 1] + '}]}]}'
-        print(total_result)
-        return total_result
+    result = Clientfactory().get_client().chat_using_messages(messages) or ""
+    return json.dumps(parse_ppt_json(result), ensure_ascii=False)
 
 
 

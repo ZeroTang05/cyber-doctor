@@ -8,6 +8,9 @@ from client.LLMclientbase import LLMclientbase
 from overrides import override
 
 
+DEFAULT_MAX_OUTPUT_TOKENS = 20480
+
+
 # 实例化函数
 class LLMclientgeneric(LLMclientbase):
 
@@ -24,7 +27,7 @@ class LLMclientgeneric(LLMclientbase):
             ],
             top_p=0.7,
             temperature=0.95,
-            max_tokens=1024,
+            max_tokens=DEFAULT_MAX_OUTPUT_TOKENS,
         )
         return response.choices[0].message.content
 
@@ -33,11 +36,12 @@ class LLMclientgeneric(LLMclientbase):
     def chat_with_ai_stream(
         self, prompt: str, history: List[List[str]] | None = None
     ) -> ChatCompletion | Stream[ChatCompletionChunk]:
-        response = self.client.with_options(timeout=30.0, max_retries=0).chat.completions.create(
+        response = self.client.with_options(timeout=180.0, max_retries=0).chat.completions.create(
             model=self.model_name,
             messages=self.construct_message(prompt, history if history else []),
             top_p=0.7,
             temperature=0.95,
+            max_tokens=DEFAULT_MAX_OUTPUT_TOKENS,
             stream=True,
         )
         return response
@@ -63,13 +67,28 @@ class LLMclientgeneric(LLMclientbase):
 
     # 该函数用于直接输入消息进行对话，在ppt/word生成中作用
     @override
-    def chat_using_messages(self, messages: List[Dict]) -> str | None:
-        response = self.client.chat.completions.create(
+    def chat_using_messages(
+        self, messages: List[Dict], max_tokens: int = DEFAULT_MAX_OUTPUT_TOKENS
+    ) -> str | None:
+        response = self.client.with_options(timeout=180.0, max_retries=0).chat.completions.create(
             model=self.model_name,
             messages=messages,
             top_p=0.7,
             temperature=0.95,
-            max_tokens=1024,
+            max_tokens=max_tokens,
         )
 
         return response.choices[0].message.content
+
+    def chat_using_messages_stream(
+        self, messages: List[Dict], max_tokens: int = DEFAULT_MAX_OUTPUT_TOKENS
+    ) -> Stream[ChatCompletionChunk]:
+        """以消息列表发起流式对话，用于 PPT/Word/语音文案生成并实时透传思考过程。"""
+        return self.client.with_options(timeout=90.0, max_retries=0).chat.completions.create(
+            model=self.model_name,
+            messages=messages,
+            top_p=0.7,
+            temperature=0.95,
+            max_tokens=max_tokens,
+            stream=True,
+        )

@@ -52,27 +52,25 @@ The 2-minute, 38-second course demo shows a text conversation, local document re
 
 ## Run locally
 
-Use **Python 3.12**. Audio conversion and speech recognition also require FFmpeg on your `PATH`.
+Use **Python 3.12** and **[uv](https://docs.astral.sh/uv/)**. Audio conversion and speech recognition also require FFmpeg on your `PATH`.
 
-### 1. Clone and install dependencies
+### 1. Clone and sync dependencies
 
 ```sh
 git clone --branch v2 https://github.com/ZeroTang05/cyber-doctor.git
 cd cyber-doctor
-python -m venv .venv
+uv sync
 ```
 
-On Windows PowerShell, install the dependencies and create the configuration file.
+Create the local configuration file on Windows PowerShell:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-On macOS or Linux, use these commands.
+Or on macOS / Linux:
 
 ```sh
-.venv/bin/python -m pip install -r requirements.txt
 cp .env.example .env
 ```
 
@@ -91,14 +89,8 @@ The defaults are `MiniMax-M3.1-Flash` for text and `MiniMax-H3-Image` for images
 
 ### 3. Start the app
 
-```powershell
-# Windows PowerShell
-.\.venv\Scripts\python.exe app.py
-```
-
 ```sh
-# macOS / Linux
-.venv/bin/python app.py
+uv run python app.py
 ```
 
 Open [http://127.0.0.1:10032](http://127.0.0.1:10032) in your browser.
@@ -107,8 +99,8 @@ Open [http://127.0.0.1:10032](http://127.0.0.1:10032) in your browser.
 
 | Feature | Setup |
 | --- | --- |
-| Local knowledge base | Add documents to `konwledge-base/`. The repo includes sample documents on healthy living, hypertension, and diabetes. On first use the app downloads a Chinese embedding model and builds a FAISS index. Install `pypdf` in the same Python environment to index PDFs. |
-| Medical knowledge graph | Start Neo4j, set the connection URL, database name, and username in `config/config-web.yaml`, and set `NEO4J_PASSWORD` in `.env`. Run `python kg/import_medical_graph.py` in the app's Python environment to import sample data on hypertension and diabetes. |
+| Local knowledge base | Add documents to `konwledge-base/`. The repo includes sample documents on healthy living, hypertension, and diabetes. On first use the app downloads a Chinese embedding model and builds a FAISS index. |
+| Medical knowledge graph | Start Neo4j, set the connection URL, database name, and username in `config/config-web.yaml`, and set `NEO4J_PASSWORD` in `.env`. Run `uv run python kg/import_medical_graph.py` to import sample data on hypertension and diabetes. |
 | Web search and deep research | Set `YOUCOM_API_KEY` in `.env`. |
 | Zhipu image understanding and video generation | Set `IMAGE_DESCRIBE_API` and `VIDEO_GENERATE_API` for the features you use. Set `IMAGE_GENERATE_API` and `IMAGE_GENERATE_MODEL` to use Zhipu for image generation. |
 

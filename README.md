@@ -1,324 +1,299 @@
-<div align="center">
- <img src="README/bot.jpg" width="200" />
-</div>
-
 <h1 align="center">「赛博华佗」🩺 cyber-doctor 你的健康小管家</h1>
 
-**语言**
+<p align="center">
+  <img src="README/cover.jpg" alt="赛博华佗 cyber-doctor · 开源健康知识助手" width="100%" />
+</p>
 
-- [English](./README_en.md)
-- [中文](./README.md)
+<p align="center">
+  <strong>基于大模型与 Agent 工具路由的智能健康知识助手，把 RAG、医学知识图谱、联网搜索与多模态理解放进同一个对话入口。</strong>
+</p>
 
----
+<p align="center">
+  <a href="https://github.com/ZeroTang05/cyber-doctor/stargazers"><img alt="GitHub Repo stars" src="https://img.shields.io/github/stars/ZeroTang05/cyber-doctor?style=social" /></a>
+  <a href="https://github.com/ZeroTang05/cyber-doctor/network/members"><img alt="GitHub forks" src="https://img.shields.io/github/forks/ZeroTang05/cyber-doctor?style=social" /></a>
+  <a href="https://github.com/ZeroTang05/cyber-doctor/graphs/contributors"><img alt="GitHub contributors" src="https://img.shields.io/github/contributors/ZeroTang05/cyber-doctor" /></a>
+  <a href="https://github.com/ZeroTang05/cyber-doctor/issues"><img alt="GitHub issues" src="https://img.shields.io/github/issues/ZeroTang05/cyber-doctor" /></a>
+  <a href="LICENSE"><img alt="License GPL-3.0" src="README/License-GPLv3-blue.svg" /></a>
+</p>
 
-![](https://img.shields.io/github/stars/Warma10032/cyber-doctor?style=social)
-![](https://img.shields.io/github/forks/Warma10032/cyber-doctor?style=social)
-![](https://img.shields.io/github/contributors/Warma10032/cyber-doctor)
-![](https://img.shields.io/github/issues/Warma10032/cyber-doctor)
-![](README/License-GPLv3-blue.svg)
+<p align="center">
+  <a href="#界面展示">界面展示</a> ·
+  <a href="#核心功能展示">核心功能</a> ·
+  <a href="#技术架构与路线">技术架构</a> ·
+  <a href="#快速启动">快速启动</a> ·
+  <a href="#项目现状与一点碎碎念">碎碎念</a> ·
+  <a href="https://www.bilibili.com/video/BV1CU2aYpEn2">B站初版演示</a> ·
+  <a href="./README_en.md">English</a>
+</p>
 
-## 项目演示视频
+<p align="center">
+  <video src="README/v2/demo.mp4" poster="README/v2/home.png" controls width="100%"></video>
+</p>
 
-https://www.bilibili.com/video/BV1CU2aYpEn2
+<details>
+  <summary>查看 GIF 兼容预览 / 视频链接</summary>
+
+<p align="center">
+    <img src="README/v2/demo.gif" alt="赛博华佗实机运行演示动画" width="760" />
+  </p>
+
+<p align="center">
+    <a href="README/v2/demo.mp4">本地 MP4 演示视频（4.3 MB）</a> ·
+    <a href="https://www.bilibili.com/video/BV1CU2aYpEn2">B 站初版完整演示（BV1CU2aYpEn2）</a>
+  </p>
+</details>
+
+<p align="center">
+  <strong>如果赛博华佗的代码结构或踩坑记录对你有帮助，欢迎点一个 Star，让更多做 Agent / RAG / KG-RAG 的同学看到它。</strong>
+</p>
+
+> 赛博华佗是一个面向健康知识问答与医学资料解读的开源助手。用户在统一界面内输入文字、上传体检报告图片或切换语音模式，系统通过两级意图路由按需调度本地知识库、Neo4j 医学图谱、联网搜索或多模态理解工具并流式返回结果。
 
 ## 项目背景
 
-医疗资源不平衡一直以来是社会关注的重点问题，它导致众多医疗不公平事件发生。在相对落后地区的人们想要获得优秀的医疗资源往往需要前往一线城市，这不仅费时费力费钱，而且极大的影响了他们的接受医疗救助的基本权利。当前多模态大语言模型不断发展，在许多领域都有了不错的应用。我们小组基于东南大学暑期实训课程，开发了一个医疗健康领域的多模态大模型，这个大模型的目标用户是所有对自己健康关心的人，帮助进行基本的疾病诊断，病历分析，专业知识答疑等功能。本项目狭义上可以作为一个多功能的健康小助手，帮助管理个人健康，提供基础的医疗建议；广义上可以配置在任何领域，通过微调的大模型和RAG技术让大模型掌握目标领域的专业知识，成为任意专业的专家。
+医疗资源不平衡一直以来是社会关注的重点问题。在相对欠发达地区，想要获得可靠的医疗科普与初步咨询往往费时费力。这个项目最初起步于我们小组的**东南大学暑期实训课程**，当时就想借着多模态大模型的发展，做一个面向普通人的健康小助手，帮忙做一些基础的症状科普、体检报告解读和健康知识答疑。
+
+狭义上，它是一个面向个人日常健康管理的对话工具；广义上，只要把里面的本地知识库和知识图谱替换成其他领域的数据，这套骨架也能直接迁移到别的垂直专业场景。
 
 ## 界面展示
 
-### 文本交流界面
+<table width="100%">
+  <tr>
+    <td align="center" valign="middle">
+      <img src="README/v2/home.png" width="100%" alt="赛博华佗 v2 主界面" />
+      <br />
+      <strong>统一对话主界面（Gradio 6）</strong>
+      <br />
+      <sub>左侧支持历史会话管理与文本/语音双模式切换，右侧集成高频健康快捷提问、思考过程折叠展示与多格式附件上传</sub>
+    </td>
+  </tr>
+</table>
 
-![](README/文本交流界面.png)
+## 核心功能展示
 
-### 语音对话界面
+目前 v2 版本主线聚焦在 **RAG**、**Knowledge Graph RAG**、**联网搜索（You.com + 自实现爬虫）** 和 **多模态理解（图片理解 + 语音输入输出）** 四大能力（仓库内亦保留了 PPT/Word 文档生成等历史扩展模块）。
 
-![](README/语音对话界面.png)
+### 功能演示
 
-## 功能特色
+<table width="100%">
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="README/v2/rag.png" width="100%" alt="本地知识库 RAG 问答" />
+      <br />
+      <b>01 · 本地知识库 RAG</b>
+      <br />
+      <sub>LangChain 多格式加载 + CoROM 中文向量 + FAISS Top-6 召回，逐条标明本地来源文件名</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="README/v2/search.png" width="100%" alt="联网搜索 WHO 健康饮食建议" />
+      <br />
+      <b>02 · 联网搜索（You.com + 自实现爬虫）</b>
+      <br />
+      <sub>优先调用 You.com API，无密钥或限流自动回退百度 / Bing 爬虫，再经临时 FAISS 精排并附链接</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="README/v2/picture-qa.png" width="100%" alt="血常规五分类体检报告解读" />
+      <br />
+      <b>03 · 多模态图片理解</b>
+      <br />
+      <sub>上传血常规等体检报告，Pillow 识别格式转 Base64 交视觉模型分析异常指标与总体判断</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="README/v2/audio.png" width="100%" alt="语音输入与语音播报界面" />
+      <br />
+      <b>04 · 语音输入与语音输出</b>
+      <br />
+      <sub>pydub 转码 + 本地 Whisper 离线识别中文，Edge TTS 经医学符号与 Markdown 清洗后自然播报</sub>
+    </td>
+  </tr>
+</table>
 
-- **多功能多模态整合，借助AI智能体判断任务的种类，将多个模型整合工作，解决复杂问题。**
-- **单独的语音对话模块，语音输入语音输出，只需要会说话就能使用，降低大模型学习成本。**
+### Knowledge Graph RAG · 医学知识图谱对照
 
-## 功能介绍
+相比纯文本段落检索，图谱更擅长呈现疾病、症状、危险因素与健康管理措施之间的结构化关联。系统在 Neo4j 中维护医学实体网络，启动时将实体名载入 AC 自动机（`pyahocorasick`）实现毫秒级匹配，再用参数化 Cypher 语句查出双向关系交由大模型整理输出。
 
-![功能模块](README/功能模块.png)
+<table width="100%">
+  <tr>
+    <td width="64%" align="center" valign="middle">
+      <img src="README/v2/kg.png" width="100%" alt="Neo4j 糖尿病医学知识图谱" />
+      <br />
+      <b>Neo4j 糖尿病知识图谱</b>
+      <br />
+      <sub>16 个医学节点 · 14 条关系边（健康管理 / 可能症状 / 危险因素 / 表现特点）</sub>
+    </td>
+    <td width="36%" align="center" valign="middle">
+      <img src="README/v2/kg-qa.png" width="100%" alt="基于知识图谱生成的糖尿病管理建议" />
+      <br />
+      <b>图谱驱动问答结果</b>
+      <br />
+      <sub>按图谱关系逐条生成管理建议与风险提示</sub>
+    </td>
+  </tr>
+</table>
 
-| 功能         | 功能介绍                                                                                                 |
-| ------------ | -------------------------------------------------------------------------------------------------------- |
-| 图片识别     | 借助多模态大模型的能力，识别图片中的图像和文字。可用于识别病历，识别药品说明书等                         |
-| 视频生成     | 借助多模态大模型的能力，生成视频                                                                         |
-| 图片生成     | 借助多模态大模型的能力，生成图片                                                                         |
-| ppt/word生成 | 可自动生成固定格式的纯文字PPT和Word文档                                                                  |
-| 多轮对话     | 具有记忆功能，对话界面的所有内容会作为历史记录一同输入大模型                                             |
-| 检索增强对话 | 多模态输入框不只能输入文本，还能上传文件。大模型会根据文件内容调整输出                                   |
-| 语音输入     | 多模态输入框可以上传音频文件。进入语音对话模式可以直接使用麦克风进行语音输入                             |
-| 语音输出     | 要求大模型以语音的形式进行输出时，大模型会返回一段音频，支持多种方言，在语音对话模式下默认以语言形式输出 |
-| 知识图谱增强 | 支持配置相关领域的neo4j知识图谱，用专业知识改善大模型输出                                                |
-| 知识库增强   | 支持利用多种格式的文件作为专属知识库，大模型会结合知识库中的文件进行输出                                 |
-| 联网检索增强 | 通过自动化爬虫检索网络上的相关信息，利用网络增强大模型知识的时效性                                       |
+## 技术架构与路线
 
-## 典型功能展示
+系统采用 **Single-Agent + Tool Routing** 分层设计：前端采集文字、图片和语音，意图识别层走「规则优先 + 大模型少样本分类兜底」的两级策略，命中显式指令或图片附件时直接路由，其余自然语言提问经模型分类和白名单校验后，由映射表分发至对应工具模块执行。
 
-### 病历识别
-
-![](README/病历识别.png)
-
-### PPT/Word生成
-
-![](README/PPT&Word生成.png)
-
-![](README/PPT&Word展示.png)
-
-### 知识图谱检索增强：
-
-![](README/知识图谱检索.png)
-
-### 联网检索增强：
-
-![](README/联网搜索.png)
-
-## 技术栈
-
-- **Python**
-- **PyTorch**
-- **Transformers**
-- **Gradio**：简易的UI和交互生成工具
-- **Langchain**：基于 Langchain 框架，构建语言模型进行链式操作
-- **modelscope & huggingface**：预训练大模型的下载与配置
-- **RAG**：结合检索与生成的技术，用于增强生成式模型的回答质量
-- **Knowledge Graph (Neo4j)**：Neo4j图数据库的配置和Cypher语句操作
-- **TTS (edge-tts)，STT (whisper)**：语音转文本，文本转语音
-- **OpenAi & zhipuai**：相关大模型sdk调用方法
-
-Option：
-
-- **Ollama**：本地大模型api封装
-
-## 如何启动项目
-
-1. **从Github上拉取项目**
-
-   ```bash
-   git clone https://github.com/Warma10032/cyber-doctor.git
-   或者
-   git clone git@github.com:Warma10032/cyber-doctor.git
-   ```
-   
-2. **配置大模型API**
-
-   复制 `.env.example`为 `.env`，填写 `.env`内相关API配置。
-
-   API目前支持：
-
-   1. 所有支持OpenAI SDK接口的API，包括
-      - [智谱AI](https://open.bigmodel.cn/)
-      - [豆包大模型](https://www.volcengine.com/experience/ark?utm_term=202502dsinvite&ac=DSASUQY5&rc=II9TBGSX)
-      - [硅基流动集成平台](https://cloud.siliconflow.cn/i/VWOdVvvM)
-      - [deepseek](https://platform.deepseek.com/)
-      - [千问Qwen](https://bailian.console.aliyun.com/)
-   2. Ollama封装的本地API
-
-如果你还未申请API，欢迎通过我的邀请链接进行注册获取新人试用额度。
-
-   由于团队本身缺少申请/测试多家API的能力，可能会有各种bug，**欢迎各位提出相关的issue和PR一起来解决API适配问题，你的行动是对开源社区最大的帮助。**
-
-3. **填写 `config/config-web.yaml`配置文件**
-
-4. **创建python环境（python>=3.10，建议为3.10）**
-
-   建议使用conda管理环境
-
-   ```bash
-   conda create --name myenv python=3.10
-   conda activate myenv
-   ```
-
-   安装依赖库
-
-   ```bash
-   pip install -r requirements.txt
-   ```
-   
-5. **启动项目**
-
-   ```bash
-   python app.py
-   ```
-
-   启动后访问 http://localhost:7860
-
-Option：
-
-1. **下载Neo4j图数据库（使用知识图谱检索增强功能的必要条件）**
-
-   推荐教程：
-
-   - [Windows系统下Neo4j安装教程——CSDN博客](https://blog.csdn.net/jing_zhong/article/details/112557084)
-   - [Docker化部署Neo4j](https://cloud.baidu.com/article/3314714)
-
-   提醒：
-
-   - 免费的社区版即可，能创建一个图数据库
-   - 创建时记住用户名和密码
-   - 填写config/config-web.yaml配置文件
-   - 记得启动Neo4j服务
-2. **配置一个专业领域的图数据库**
-
-   推荐开源知识图谱平台：[OpenKG](http://openkg.cn/datasets-type/)
-
-   如果想配置医疗健康领域的数据库，推荐下载如下开源知识图谱
-
-   [面向家庭常见疾病的知识图谱](http://data.openkg.cn/dataset/medicalgraph)（本项目使用了该图谱，使用该图谱可以不更改config/config-web.yaml的相关配置文件）
-
-   1. 下载到本地后，改.dump文件名为你要导入的数据库名称（eg：neo4j.dump）
-   2. 关闭neo4j服务
-
-      ```
-      Windows: neo4j stop
-      Linux: sudo neo4j stop
-      ```
-   3. 运行导入指令（这一步简中互联网上找不到正确的教程😡）
-
-      ```
-      neo4j-admin database load <database-name> --from-path=/path/to/dump-folder/ --overwrite-destination=true
-      ```
-
-      `--from-path`：存放对应"database-name".dump文件的文件夹路径
-
-      `--overwrite-destination`：**注意会覆盖你原先数据库中的数据**
-   4. 若运行上面的命令后输出
-
-      ```
-      The loaded database 'neo4j' is not on a supported version (current format: AF4.3.0 introduced in 4.3.0). Use the 'neo4j-admin database migrate' command
-      ```
-
-      还需要运行如下命令
-
-      ```
-      neo4j-admin database migrate 
-      ```
-   5. 启动neo4j服务
-
-      ```
-      Windows: neo4j start
-      Linux: sudo neo4j start
-      ```
-
-## 项目结构
-
+```mermaid
+flowchart LR
+    A["Gradio 前端<br/>文字 / 图片 / 语音"] --> B["两级意图识别<br/>规则匹配 + LLM 分类"]
+    B --> C["表驱动工具路由"]
+    C --> D["RAG<br/>CoROM + FAISS"]
+    C --> E["Knowledge Graph RAG<br/>AC 自动机 + Neo4j / Cypher"]
+    C --> F["联网搜索<br/>You.com + 自实现爬虫 + 临时 RAG"]
+    C --> G["多模态理解<br/>视觉模型 + Whisper / Edge TTS"]
+    D --> H["LLM 整合上下文<br/>多会话流式输出"]
+    E --> H
+    F --> H
+    G --> H
 ```
+
+| 层次         | 技术栈与工程实现                                                                                                                        |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 前端与并发   | Python 3.12、Gradio 6、自定义 CSS；`session_jobs.py` 实现多线程会话任务管理，按会话隔离流式状态与取消句柄                             |
+| 模型接入层   | 工厂模式（`Clientfactory`）统一封装 OpenAI 兼容协议、MiniMax、智谱 AI 与 Ollama 本地模型                                              |
+| 本地 RAG     | LangChain 多线程多格式加载、`RecursiveCharacterTextSplitter(2000, 100)`、ModelScope 本地 `CoROM` 中文向量模型、FAISS                |
+| 知识图谱 RAG | Neo4j 5、`py2neo`、`pyahocorasick`（AC 多模式匹配自动机）、参数化 Cypher 双向关系查询                                               |
+| 联网搜索     | You.com Search / Research API、`requests` + `BeautifulSoup4` 自实现百度 & Bing 爬虫（自动探测编码防 GBK 乱码）+ 临时 FAISS 二次精排 |
+| 多模态理解   | Pillow + Base64 视觉理解；`pydub` + 本地 OpenAI Whisper（中文离线 ASR）+ `edge-tts` 多方言合成 + 医学符号/Unicode 白名单清洗流水线  |
+
+## 快速启动
+
+> [!NOTE]
+> 环境要求 **Python 3.12** 与 **[uv](https://docs.astral.sh/uv/)**（自动管理虚拟环境与依赖锁文件）。使用语音输入和音频转码时，需要确保系统已安装 **FFmpeg** 并加入 `PATH`。
+
+### 1. 拉取代码并同步环境
+
+```bash
+git clone https://github.com/ZeroTang05/cyber-doctor.git
+cd cyber-doctor
+```
+
+**macOS / Linux：**
+
+```bash
+uv sync
+cp .env.example .env
+uv run python app.py
+```
+
+**Windows PowerShell：**
+
+```powershell
+uv sync
+Copy-Item .env.example .env
+uv run python app.py
+```
+
+启动后浏览器访问 [http://127.0.0.1:10032](http://127.0.0.1:10032)。
+
+### 2. 配置大模型 API
+
+复制 `.env.example` 为 `.env` 后按需配置：
+
+- **OpenAI 兼容接口**（填写 `LLM_BASE_URL`、`LLM_API_KEY`、`MODEL_NAME`）：支持 [智谱 AI](https://open.bigmodel.cn/)、[豆包大模型](https://www.volcengine.com/experience/ark?utm_term=202502dsinvite&ac=DSASUQY5&rc=II9TBGSX)、[硅基流动](https://cloud.siliconflow.cn/i/VWOdVvvM)、[DeepSeek](https://platform.deepseek.com/)、[通义千问 Qwen](https://bailian.console.aliyun.com/)。
+- **MiniMax**：配置 `MINIMAX_API_KEY`（或 `api_key_minimax`）并设置 `LLM_PROVIDER=minimax`（图片理解可设置 `IMAGE_DESCRIBE_PROVIDER=minimax`）。
+- **Ollama 本地模型**：将 `LLM_BASE_URL` 指向 `http://127.0.0.1:11434/v1`。
+
+> [!TIP]
+> 如果还没申请 API，可以通过上面的邀请链接注册获取新人试用额度。团队本身缺少逐个申请和长期测试多家 API 的条件，遇到平台接口格式差异可能会出 bug，**欢迎提 Issue 和 PR 一起补全适配，你的反馈是对开源社区最直接的帮助。**
+
+### 3. 可选模块配置
+
+| 模块           | 配置说明                                                                                                                                                                           |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 本地知识库 RAG | 将 PDF、Word、TXT、Markdown、CSV 或 HTML 资料放入 `konwledge-base/`（仓库自带高血压、糖尿病和健康生活示例）。首次触发自动从 ModelScope 下载 CoROM 并建索引。                     |
+| 联网搜索       | 在 `.env` 中填入 `YOUCOM_API_KEY`（[申请地址](https://ydc-index.io/docs)）优先走 You.com API；未填写时自动回退至内置百度 / Bing 爬虫。                                          |
+| 医学知识图谱   | 安装并启动 Neo4j 社区版，在 `config/config-web.yaml` 填好连接信息，在 `.env` 设置 `NEO4J_PASSWORD`，运行 `uv run python kg/import_medical_graph.py` 即可一键导入示例图谱。 |
+
+<details>
+<summary><strong>进阶：导入 OpenKG 大型医学知识图谱 <code>.dump</code> 文件（含避坑命令）</strong></summary>
+
+推荐 Neo4j 安装教程：[Windows 安装教程](https://blog.csdn.net/jing_zhong/article/details/112557084) · [Docker 部署教程](https://cloud.baidu.com/article/3314714)
+
+开源医学图谱推荐：[OpenKG](http://openkg.cn/datasets-type/) · [面向家庭常见疾病的知识图谱](http://data.openkg.cn/dataset/medicalgraph)（本项目初版使用该图谱，基本无需改动 `config/config-web.yaml`）。
+
+1. 下载 `.dump` 文件并重命名为目标数据库名（如 `neo4j.dump`）
+2. 停止 Neo4j 服务（Windows：`neo4j stop`；Linux：`sudo neo4j stop`）
+3. 执行导入命令（这一步当年简中互联网上找半天都找不到对的命令😡）：
+
+   ```bash
+   neo4j-admin database load <database-name> --from-path=/path/to/dump-folder/ --overwrite-destination=true
+   ```
+
+   > [!WARNING]
+   > `--overwrite-destination=true` 会覆盖目标数据库中的原有数据，执行前请先做好备份。
+   >
+4. 若提示版本格式需要迁移（`Use the 'neo4j-admin database migrate' command`），继续执行：
+
+   ```bash
+   neo4j-admin database migrate
+   ```
+5. 重新启动 Neo4j 服务（`neo4j start` / `sudo neo4j start`）。
+
+</details>
+
+<details>
+<summary><strong>查看完整项目目录结构</strong></summary>
+
+```text
 cyber-doctor/
-├── .env                            # 环境配置文件，存储API密钥、模型配置等敏感信息
-├── .env.example                    # 环境配置文件示例，展示需要配置的环境变量
-├── .gitignore                      # Git版本控制忽略文件配置
-├── LICENSE                         # 项目许可证文件
-├── README.md                       # 项目中文说明文档
-├── README_en.md                    # 项目英文说明文档
-├── __init__.py                     # Python包初始化文件
-├── app.py                          # 项目启动文件，构建Gradio界面，处理多模态信息，可自定义ASR模型和界面
-├── env.py                          # 封装读取.env文件的接口
-├── requirements.txt                # 项目依赖包列表
-├── Internet/                       # 联网搜索相关功能模块
-│   ├── __init__.py                   # 包初始化文件
-│   ├── Internet_chain.py             # 联网搜索链，协调关键词提取、搜索爬取和检索过程
-│   ├── Internet_prompt.py            # 大模型特征工程，提取搜索关键词
-│   └── retrieve_Internet.py          # 调用model/Internet接口检索搜索结果
-├── README/                         # 存放项目文档相关资源
-├── audio/                          # 音频处理相关功能模块
-│   ├── __init__.py                   # 包初始化文件
-│   ├── audio_extract.py              # 大模型特征工程，提取TTS目标文本和语种
-│   └── audio_generate.py             # 封装调用edge-tts语音合成接口
-├── client/                         # 大模型客户端模块，作为用户与API的桥梁
-│   ├── __init__.py                   # 包初始化文件
-│   ├── LLMclientbase.py              # 大模型客户端基类定义
-│   ├── LLMclientgeneric.py           # 封装调用大模型API接口进行对话生成的通用函数
-│   ├── clientfactory.py              # 封装构建不同大模型客户端的工厂类
-│   ├── ourAPI/                       # 自定义API接口实现
-│   │   ├── __init__.py                 # 包初始化文件
-│   │   └── client.py                   # 自定义API客户端实现
-│   └── zhipuAPI/                     # 智谱AI API接口实现
-│       ├── __init__.py                 # 包初始化文件
-│       └── client.py                   # 智谱AI客户端实现
-├── config/                         # 配置文件目录
-│   ├── __init__.py                   # 包初始化文件
-│   ├── config-web.yaml               # 不同(Web)开发环境下的应用配置文件
-│   └── config.py                     # 配置加载和处理模块
-├── kg/                             # 知识图谱相关功能模块
-│   └── Graph.py                      # 知识图谱对象实现
-├── model/                          # 检索功能使用到的模型相关功能模块，包括联网RAG、知识库RAG、知识图谱RAG
-│   ├── __init__.py                   # 包初始化文件
-│   ├── model_base.py                 # 模型基类定义
-│   ├── Internet/                     # 联网RAG向量库实现
-│   │   ├── __init__.py                 # 包初始化文件
-│   │   ├── Internet_model.py           # 构建联网RAG向量库
-│   │   └── Internet_service.py         # 联网RAG向量库接口
-│   ├── KG/                           # 知识图谱RAG的匹配自动机实现
-│   │   ├── __init__.py                 # 包初始化文件
-│   │   ├── data_utils.py               # 知识图谱数据处理工具
-│   │   ├── search_model.py             # 构建知识图谱RAG的匹配自动机
-│   │   └── search_service.py           # 知识图谱RAG的匹配自动机接口
-│   └── RAG/                          # 知识库RAG向量库实现
-│       ├── __init__.py                 # 包初始化文件
-│       ├── retrieve_model.py           # 构建知识库RAG向量库
-│       └── retrieve_service.py         # 知识库RAG向量库接口
-├── ppt_docx/                       # PPT和Word文档生成模块
-│   ├── docx_content.py               # 大模型生成Word内容
-│   ├── docx_generation.py            # Word内容转换为Word文档
-│   ├── ppt_content.py                # 大模型生成PPT内容
-│   └── ppt_generation.py             # PPT内容转换为PPT文档
-├── qa/                             # 问答系统核心模块
-│   ├── __init__.py                   # 包初始化文件
-│   ├── answer.py                     # 根据问题类型选择对应的工具函数生成回答
-│   ├── function_tool.py              # 工具函数集合
-│   ├── prompt_templates.py           # 提示词模板定义
-│   ├── purpose_type.py               # 问题类型定义
-│   └── question_parser.py            # 问题类型解析判断
-├── rag/                            # 检索增强生成模块
-│   ├── __init__.py                   # 包初始化文件
-│   ├── rag_chain.py                  # RAG链式调用实现
-│   └── retrieve/                     # 检索功能实现
-│       ├── __init__.py                 # 包初始化文件
-│       └── retrieve_document.py        # 文档检索实现
-└── resource/                       # 资源文件目录，存放图片等静态资源
+├── .env / .env.example             # 环境变量与模板
+├── app.py                          # 主入口：Gradio 界面、语音识别与多模态交互
+├── interface.css                   # 前端自定义样式表
+├── session_jobs.py                 # 多线程多会话后台任务管理器（状态隔离与流取消）
+├── env.py                          # .env 读取封装
+├── pyproject.toml                  # uv 项目元数据与依赖声明
+├── uv.lock                         # uv 跨平台依赖锁文件
+├── .python-version                 # Python 3.12 版本固定文件
+├── konwledge-base/                 # 本地健康科普知识库目录
+├── Internet/                       # 联网搜索链（You.com + 自实现百度/Bing 爬虫）
+├── audio/                          # 语音播报文本提取、Edge TTS 合成与医学符号清洗
+├── client/                         # 客户端工厂（OpenAI 兼容 / MiniMax / 智谱）
+├── config/                         # YAML 配置与加载器
+├── kg/                             # Neo4j 连接、Cypher 查询与示例图谱导入脚本
+├── model/                          # 检索模型层（本地 RAG / AC 自动机实体匹配 / 网页临时 RAG）
+├── qa/                             # 两级意图解析、意图枚举与表驱动工具分发
+├── rag/                            # RAG 生成链与来源文件名标注
+├── ppt_docx/                       # 文档生成扩展模块（历史保留）
+├── README/                         # 文档素材与 v2 截图
+└── resource/                       # 静态资源
 ```
 
-## 项目现状
+</details>
 
-项目从原本Django+vue框架中分离，在开发时我们是设计了一个简单的前后端框架和界面的。可以提供简单的登录、注册、创建用户自己的知识库和可交互的对知识库进行增删改查的功能。但由于该部分不是本人负责，我对如何教大家如何配置该部分代码还不是很懂，各位如果希望本项目能提供相关功能，欢迎反馈，我再对项目进行更新。
+## 项目现状与一点碎碎念
 
-你可能发现了本项目类似一个大杂烩，将众多功能缝合到了一起。但其实在单独的每个功能实现上，还有很大的优化空间。
+2024.9 这个项目最初是从一套 Django + Vue 前后端分离框架里拆出来的。实训期间我们做的是带登录、注册和个人知识库增删改查的完整前后端页面，只是那部分由队友负责，我自己对里面的技术细节不太清楚，所以开源版直接拆成了纯 Python + Gradio 的轻量形态，尽量让大家拉下来就能跑。
 
-例如对知识图谱的处理，目前只是匹配所有实体和与该实体直接相连的关系。其实可以增添对关系类型的判断等，优化知识图谱对大模型输出的影响，避免干扰大模型的输出。这些将在我有时间的时候进行更新，也欢迎你的意见与建议，敬请期待吧。
+2025.10 没想到这个项目一直有人关注和点 star，虽然现在看来这种 chatbox 让 AI 从零开始做已经可以做的比我更好了，但既然大家关注这个项目，应该都是想从一个基础的RAG demo入手去学习相关知识的，希望大家都能在AI时代下能找到属于自己的知识和价值。我个人还是很感谢在LLM还不那么强的时代能做这么一个人类思考占比大于AI的项目，通过这个项目的练习帮我在后续Agent方面的开发奠定了基础，这个项目的人味是我想要一直保留的。
 
-## 贡献者
+2026.11 没想到这个项目还能翻出来，作为一个水课的课设😂，在此契机下我对前端界面进行了焕新。
 
-感谢以下成员对项目的贡献
+有任何想法和建议，欢迎提 Issue 或 PR 一起交流。
 
-团队成员：
+## 贡献者与许可
 
-- [YM](https://github.com/YM556)
-- [L-MARK](https://github.com/L-MARK)
-- [Goku-30](https://github.com/Goku-30)
-- [laobaishui](https://github.com/laobaishui)
+感谢一路一起折腾这个项目的队友们：[YM](https://github.com/YM556)、[L-MARK](https://github.com/L-MARK)、[Goku-30](https://github.com/Goku-30)、[laobaishui](https://github.com/laobaishui)；[DStevenFelix](https://github.com/DStevenFelix)。项目参考了 [meet-libai](https://github.com/BinNong/meet-libai)，采用 [GPL-3.0](LICENSE) 开源许可。
 
 开源领域大神（除了我）：
 
-<a href="https://github.com/Warma10032/cyber-doctor/contributors">
-  <img src="https://contrib.rocks/image?repo=Warma10032/cyber-doctor" /></a>
+<a href="https://github.com/ZeroTang05/cyber-doctor/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=ZeroTang05/cyber-doctor" alt="Contributors" />
+</a>
 
-## 参考项目
-
-本项目参考了以下开源项目，感谢他／她们的付出
-
-- [meet-libai](https://github.com/BinNong/meet-libai)
-
-## Star History
+<details>
+<summary>Star History</summary>
 
 <a href="https://star-history.dera.page/ZeroTang05/cyber-doctor">
  <picture>
    <source media="(prefers-color-scheme: dark)" srcset="https://star-history.dera.page/svg?repos=ZeroTang05/cyber-doctor&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://star-history.dera.page/svg?repos=ZeroTang05/cyber-doctor" />
+   <source media="(prefers-color-scheme: light)" srcset="https://star-history.dera.page/svg?repos=ZeroTang05/cyber-doctor&theme=light" />
    <img alt="Star History Chart" src="https://star-history.dera.page/svg?repos=ZeroTang05/cyber-doctor" />
  </picture>
 </a>
+
+</details>

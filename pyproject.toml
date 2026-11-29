@@ -1,0 +1,57 @@
+[project]
+name = "cyber-doctor"
+version = "2.0.0"
+description = "赛博华佗 · 基于大模型与 Agent 工具路由的智能健康知识助手"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # Web 界面与基础工具
+    "gradio>=6.32.0",
+    "httpx>=0.28.1",
+    "requests>=2.34.2",
+    "python-dotenv>=1.2.4",
+    "pyyaml>=6.0.4",
+    "icecream>=2.2.0",
+    "overrides>=7.7.0",
+    "pillow>=13.0.0",
+    # 大模型客户端 SDK
+    "openai>=3.58.0",
+    "zhipuai>=2.1.5.20250825",
+    # RAG 本地知识库与向量检索
+    "langchain>=1.5.2",
+    "langchain-community>=0.4.2",
+    "langchain-huggingface>=1.3.0",
+    "sentence-transformers>=6.3.0",
+    "modelscope>=1.40.3",
+    "torch>=2.15.0",
+    "transformers>=5.24.1",
+    "faiss-cpu>=1.16.0",
+    "unstructured>=0.27.37",
+    "pypdf>=7.2.0",
+    "PyPDF2>=3.0.1",
+    # Knowledge Graph RAG（Neo4j + AC 自动机）
+    "py2neo>=2021.2.4",
+    "pyahocorasick>=2.3.1",
+    # 联网搜索与网页解析
+    "beautifulsoup4>=4.15.0",
+    "markdown>=3.11.3",
+    "emoji>=2.16.0",
+    # 多模态语音输入输出（Whisper ASR + Edge TTS）
+    "openai-whisper>=20250625",
+    "SpeechRecognition>=3.17.0",
+    "pydub>=0.25.1",
+    "soundfile>=0.14.0",
+    "opencc-python-reimplemented>=0.1.7",
+    "edge-tts>=7.3.1",
+    # 文档生成扩展模块
+    "python-pptx>=1.0.2",
+    "python-docx>=1.2.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.uv]
+package = false
